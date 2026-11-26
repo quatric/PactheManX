@@ -216,3 +216,10 @@ Dolphin and collects the pictures.
 
 Pac the Man X is freeware by McSebi Software. This port is not affiliated with McSebi
 Software or with Bandai Namco.
+
+## Updates and leaving the game (Wii)
+
+On start the Wii version checks GitHub for a newer release in the background
+([libwiiupdate](https://github.com/quatric/libwiiupdate)) and offers to install it over the running copy.
+HOME opens the preferences at any time, during play too (the game waits); its last entry, EXIT TO WII MENU,
+leaves the game.

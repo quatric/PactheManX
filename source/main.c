@@ -28,6 +28,7 @@
 #include "settings.h"
 #include "ui.h"
 #include "editor.h"
+#include "update.h"
 
 #ifdef PACX_TEST
 #define TRACE(...) printf(__VA_ARGS__)
@@ -94,10 +95,9 @@ static void game_input(void) {
         eng_post(EV_MOUSE, x, y);
         return;
     }
-    if (game.mode == MODE_GAME && game_is_paused() && (in_menu_pressed() & MB_HOME)) {
-        /* HOME while paused: back to the title, as Esc */
-        game.keyEvent = KEY_CANCEL;
-        eng_post(EV_KEY, 0, 0);
+    if (game.mode == MODE_GAME && (in_menu_pressed() & MB_HOME)) {
+        /* HOME while playing: the preferences, whose last entry leaves the game */
+        ui_open_prefs();
         return;
     }
     if (!in_any_pressed()) return;
@@ -253,14 +253,19 @@ int main(int argc, char **argv) {
     rnd_seed((u32)time(NULL));
 #endif
     game_show_splash();
+#ifndef PACX_PORT
+    update_start(argc > 0 ? argv[0] : NULL);
+#endif
 
     int pal = gfx_is_pal50(), palPhase = 0;
     int frame = 0;
-    while (!resetPressed && !powerPressed && !ui_quit_requested()) {
+    while (!resetPressed && !powerPressed && !ui_quit_requested() && !update_exit_requested()) {
         in_update();
         audio_update();
 
-        if (ui_active()) {
+        int updating = update_frame();      /* the update box has the controls while it is open */
+        if (updating) {
+        } else if (ui_active()) {
             ui_update();
         } else if (editor_active()) {
             editor_update();
@@ -268,7 +273,7 @@ int main(int argc, char **argv) {
             ui_update();            /* opens the panels the game asked for */
             if (!ui_active()) game_input();
         }
-        if (!editor_active() && !ui_active()) handle_events();
+        if (!editor_active() && !ui_active() && !updating) handle_events();
         if (game_take_editor_return()) editor_resume();
 
         /* the animation timer: 60 steps a second */
@@ -277,7 +282,7 @@ int main(int argc, char **argv) {
             palPhase = (palPhase + 1) % 5;
             steps = palPhase == 0 ? 2 : 1;
         }
-        if (!editor_active() && !ui_active())
+        if (!editor_active() && !ui_active() && !updating)
             for (int i = 0; i < steps && anim.running; i++) eng_step();
 
         gfx_begin();
@@ -290,6 +295,7 @@ int main(int argc, char **argv) {
             draw_splash_hint();
         }
         ui_draw();
+        update_draw();
         float x, y;
         if (!editor_active() && in_pointer(&x, &y) && (game.mode != MODE_GAME || ui_active() || game_is_paused()))
             gfx_cursor(x, y);

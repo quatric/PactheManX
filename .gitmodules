@@ -7,3 +7,6 @@
 [submodule "libwiiuinput"]
 	path = libwiiuinput
 	url = https://github.com/quatric/libwiiuinput.git
+[submodule "libwiiupdate"]
+	path = libwiiupdate
+	url = https://github.com/quatric/libwiiupdate.git

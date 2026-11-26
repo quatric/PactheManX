@@ -65,7 +65,7 @@ static u32 channel_bits(int chan) {
             }
             if (h & (WPAD_CLASSIC_BUTTON_A | WPAD_CLASSIC_BUTTON_B)) bits |= X_JOIN;
             if (h & WPAD_CLASSIC_BUTTON_PLUS) bits |= X_PAUSE;
-            if (h & (WPAD_CLASSIC_BUTTON_MINUS | WPAD_CLASSIC_BUTTON_HOME)) bits |= X_CANCEL;
+            if (h & WPAD_CLASSIC_BUTTON_MINUS) bits |= X_CANCEL;
         } else if (wd && wd->exp.type == WPAD_EXP_NUNCHUK) {
             joystick_t *j = &wd->exp.nunchuk.js;
             float a = j->ang * (float)M_PI / 180.0f;
@@ -84,7 +84,7 @@ static u32 channel_bits(int chan) {
             if (h & (WPAD_BUTTON_1 | WPAD_BUTTON_2 | WPAD_BUTTON_A)) bits |= X_JOIN;
         }
         if (h & WPAD_BUTTON_PLUS) bits |= X_PAUSE;
-        if (h & (WPAD_BUTTON_MINUS | WPAD_BUTTON_HOME)) bits |= X_CANCEL;
+        if (h & WPAD_BUTTON_MINUS) bits |= X_CANCEL;
     }
     u16 p = PAD_ButtonsHeld(chan);
     if (p & PAD_BUTTON_LEFT) bits |= 1;

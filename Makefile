@@ -36,8 +36,8 @@ endif
 CXXFLAGS	=	$(CFLAGS)
 LDFLAGS	=	-g $(MACHDEP) -Wl,-Map,$(notdir $@).map
 
-LIBS	:=	-lwiiosk -lfat -lwiikeyboard -lwiiuse -lbte -lasnd -logc -lvorbisidec -logg -lpng -lz -lm
-LIBDIRS	:=	$(DEVKITPRO)/portlibs/ppc $(CURDIR)/libinput-wii $(CURDIR)/libwiiosk
+LIBS	:=	-lwiiupdate -lwiiosk -lfat -lwiikeyboard -lwiiuse -lbte -lasnd -logc -lvorbisidec -logg -lpng -lz -lm
+LIBDIRS	:=	$(DEVKITPRO)/portlibs/ppc $(CURDIR)/libinput-wii $(CURDIR)/libwiiosk $(CURDIR)/libwiiupdate
 
 ifeq ($(NO_DOLXZ),1)
 BOOT_DOL	=	$(TARGET).dol
@@ -75,11 +75,13 @@ $(BUILD):
 	@[ -f $(CURDIR)/data/pack.bin ] || { echo "data/pack.bin is missing: run tools/convert_assets.py first (see README.md)"; exit 1; }
 	@[ -d $@ ] || mkdir -p $@
 	@$(MAKE) --no-print-directory -C libwiiosk
+	@$(MAKE) --no-print-directory -C libwiiupdate
 	@$(MAKE) --no-print-directory -C $(BUILD) -f $(CURDIR)/Makefile
 
 clean:
 	@echo clean ...
 	@$(MAKE) --no-print-directory -C libwiiosk clean
+	@$(MAKE) --no-print-directory -C libwiiupdate clean
 	@rm -fr build build-test pacx.elf pacx.dol pacx-xz.dol pacx-test.elf pacx-test.dol pacx-test-xz.dol
 
 # the Homebrew Channel folder: apps/pacx with boot.dol, meta.xml, icon.png, music, levels
