@@ -21,17 +21,19 @@ export PATH := $(ARMBIN):$(DEVKITPRO)/tools/bin:$(PATH)
 
 CC			:=	$(ARMBIN)/arm-none-eabi-gcc
 
-SRC_GAME	:=	actors engine game levels plist pack settings editor edit_rules ui main
+SRC_GAME	:=	actors engine game levels plist pack settings editor edit_rules ui update main
 
 ARCH		:=	-march=armv6k -mtune=mpcore -mfloat-abi=hard -mtp=soft
 CFLAGS		:=	-g -O2 -Wall -ffp-contract=off -ffunction-sections $(ARCH) -D__3DS__ -DPACX_PORT -DPACX_3DS $(EXTRA) \
-				-I$(ROOT)/source -I$(ROOT)/ports/common -I$(CTRU)/include -I$(DEVKITPRO)/portlibs/3ds/include
-LDFLAGS		:=	-specs=3dsx.specs -g $(ARCH) -Wl,-Map,$(BUILD)/$(TARGET).map -L$(CTRU)/lib -L$(DEVKITPRO)/portlibs/3ds/lib
-LIBS		:=	-lcitro2d -lcitro3d -lctru -lm
+				-I$(ROOT)/source -I$(ROOT)/ports/common -I$(ROOT)/lib3dsupdate/include -I$(CTRU)/include -I$(DEVKITPRO)/portlibs/3ds/include
+LDFLAGS		:=	-specs=3dsx.specs -g $(ARCH) -Wl,-Map,$(BUILD)/$(TARGET).map -L$(ROOT)/lib3dsupdate/lib -L$(CTRU)/lib -L$(DEVKITPRO)/portlibs/3ds/lib
+LIBS		:=	-l3dsupdate -lcitro2d -lcitro3d -lctru -lm
 
 OBJS		:=	$(SRC_GAME:%=$(BUILD)/%.o) $(BUILD)/port_ctr.o $(BUILD)/audio_soft.o $(BUILD)/util.o
 
-.PHONY: all clean
+.PHONY: all clean lib3dsupdate
+lib3dsupdate:
+	@$(MAKE) --no-print-directory -C $(ROOT)/lib3dsupdate
 all: $(BUILD)/$(TARGET).3dsx
 	@cp $< $(ROOT)/$(TARGET).3dsx
 	@echo built $(TARGET).3dsx
@@ -53,7 +55,7 @@ $(BUILD)/audio_soft.o: $(ROOT)/ports/common/audio_soft.c
 	@echo $(notdir $<)
 	@$(CC) $(CFLAGS) -Wno-unused-function -MMD -c $< -o $@
 
-$(BUILD)/$(TARGET).elf: $(OBJS)
+$(BUILD)/$(TARGET).elf: $(OBJS) | lib3dsupdate
 	@echo linking ... $(notdir $@)
 	@$(CC) $(LDFLAGS) $^ $(LIBS) -o $@
 

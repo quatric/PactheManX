@@ -1,28 +1,66 @@
-/* The update box of libwiiupdate, drawn with the game's own panel and fonts. */
+/* The update box of the console's libXupdate, drawn with the game's own panel and fonts. */
 #include "update.h"
-#if !defined(PACX_PORT) && !defined(PACX_TEST)
+#ifndef PACX_TEST
 #include <stdio.h>
-#include <wiiupdate.h>
-#include <input_wii.h>
-#include <wiiuse/wpad.h>
 #include "gfx.h"
 #include "input.h"
 #include "ui.h"
 
 #define APP_VERSION "1.1.1"
+#define OWNER "quatric"
+#define REPO  "PactheManX"
 
-static wiiupdate_popup pop;
+#if defined(PACX_PORT) && defined(PACX_3DS)
+#include <3dsupdate.h>
+typedef ctrupdate_popup Popup;
+#define A_BIT 1   /* KEY_A / KEY_B */
+#define B_BIT 2
+#define START() (CTRUPDATE_SetAppPath(argv0), CTRUPDATE_Start(OWNER, REPO, APP_VERSION))
+#define POPUP CTRUPDATE_Popup
+#define P_OPEN CTRUPDATE_POPUP_OPEN
+#define P_EXIT CTRUPDATE_POPUP_EXIT
+#elif defined(PACX_PORT) && defined(__WIIU__)
+#include <wiiuupdate.h>
+typedef wiiuupdate_popup Popup;
+#define A_BIT 0x8000   /* VPAD_BUTTON_A / _B */
+#define B_BIT 0x4000
+#define START() (WIIUUPDATE_SetAppPath(argv0), WIIUUPDATE_Start(OWNER, REPO, APP_VERSION))
+#define POPUP WIIUUPDATE_Popup
+#define P_OPEN WIIUUPDATE_POPUP_OPEN
+#define P_EXIT WIIUUPDATE_POPUP_EXIT
+#elif defined(PACX_PORT) && defined(__SWITCH__)
+#include <nxupdate.h>
+typedef nxupdate_popup Popup;
+#define A_BIT 1   /* HidNpadButton_A / _B */
+#define B_BIT 2
+#define START() (NXUPDATE_SetAppPath(argv0), NXUPDATE_Start(OWNER, REPO, APP_VERSION))
+#define POPUP NXUPDATE_Popup
+#define P_OPEN NXUPDATE_POPUP_OPEN
+#define P_EXIT NXUPDATE_POPUP_EXIT
+#elif !defined(PACX_PORT)
+#include <wiiupdate.h>
+typedef wiiupdate_popup Popup;
+#define A_BIT 0x0008   /* WPAD_BUTTON_A / _B */
+#define B_BIT 0x0004
+#define START() (WIIUPDATE_SetAppPath(argv0), WIIUPDATE_Start(OWNER, REPO, APP_VERSION))
+#define POPUP WIIUPDATE_Popup
+#define P_OPEN WIIUPDATE_POPUP_OPEN
+#define P_EXIT WIIUPDATE_POPUP_EXIT
+#else
+#define NO_UPDATER   /* the desktop (SDL) builds update through their own package */
+#endif
+
+#ifndef NO_UPDATER
+static Popup pop;
 static int open, exitNow;
 
-void update_start(const char *argv0) {
-    WIIUPDATE_SetAppPath(argv0);
-    WIIUPDATE_Start("quatric", "PactheManX", APP_VERSION);
-}
+void update_start(const char *argv0) { START(); }
 
 int update_frame(void) {
-    int st = WIIUPDATE_Popup(INPUT_ButtonsDown(), &pop);
-    open = st == WIIUPDATE_POPUP_OPEN;
-    if (st == WIIUPDATE_POPUP_EXIT) exitNow = 1;
+    const u32 m = in_menu_pressed();
+    const int st = POPUP(((m & MB_OK) ? A_BIT : 0) | ((m & MB_BACK) ? B_BIT : 0), &pop);
+    open = st == P_OPEN;
+    if (st == P_EXIT) exitNow = 1;
     return open;
 }
 
@@ -41,7 +79,9 @@ void update_draw(void) {
 }
 
 int update_exit_requested(void) { return exitNow; }
-#else
+#endif
+#endif
+#if defined(PACX_TEST) || defined(NO_UPDATER)
 void update_start(const char *argv0) { (void)argv0; }
 int update_frame(void) { return 0; }
 void update_draw(void) {}

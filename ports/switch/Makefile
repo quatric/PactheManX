@@ -27,20 +27,24 @@ export PATH := $(DEVKITPRO)/devkitA64/bin:$(DEVKITPRO)/tools/bin:$(PATH)
 
 CC			:=	$(DEVKITPRO)/devkitA64/bin/aarch64-none-elf-gcc
 
-SRC_GAME	:=	actors engine game levels plist pack settings editor edit_rules ui main
+SRC_GAME	:=	actors engine game levels plist pack settings editor edit_rules ui update main
 SRC_PORT	:=	$(ROOT)/ports/sdl/port_sdl.c $(ROOT)/ports/common/audio_soft.c
 
 ARCH		:=	-march=armv8-a+crc+crypto -mtune=cortex-a57 -mtp=soft -fPIE
 CFLAGS		:=	-g -O2 -Wall -ffp-contract=off -ffunction-sections $(ARCH) -D__SWITCH__ \
 				-DPACX_PORT -DPACX_SDL -I$(ROOT)/source -I$(ROOT)/ports/common \
-				-I$(PORTLIBS)/include -I$(PORTLIBS)/include/SDL2 -isystem $(LIBNX)/include
+				-I$(ROOT)/libswitchinput/include -I$(ROOT)/libswitchupdate/include -I$(PORTLIBS)/include -I$(PORTLIBS)/include/SDL2 -isystem $(LIBNX)/include
 LDFLAGS		:=	-specs=$(LIBNX)/switch.specs -g $(ARCH) -Wl,-Map,$(BUILD)/$(TARGET).map \
-				-L$(PORTLIBS)/lib -L$(LIBNX)/lib
-LIBS		:=	-lSDL2main -lSDL2 -lEGL -lglapi -ldrm_nouveau -lnx -lstdc++ -lm
+				-L$(ROOT)/libswitchinput/lib -L$(ROOT)/libswitchupdate/lib -L$(PORTLIBS)/lib -L$(LIBNX)/lib
+LIBS		:=	-lswitchinput -lswitchupdate -lSDL2main -lSDL2 -lEGL -lglapi -ldrm_nouveau -lnx -lstdc++ -lm
 
 OBJS		:=	$(SRC_GAME:%=$(BUILD)/%.o) $(BUILD)/port_sdl.o $(BUILD)/audio_soft.o $(BUILD)/util.o
 
-.PHONY: all clean
+.PHONY: all clean libswitchupdate libswitchinput
+libswitchinput:
+	@$(MAKE) --no-print-directory -C $(ROOT)/libswitchinput
+libswitchupdate:
+	@$(MAKE) --no-print-directory -C $(ROOT)/libswitchupdate
 all: $(BUILD)/$(TARGET).nro
 	@cp $< $(ROOT)/$(TARGET).nro
 	@echo built $(TARGET).nro
@@ -62,7 +66,7 @@ $(BUILD)/audio_soft.o: $(ROOT)/ports/common/audio_soft.c
 	@echo $(notdir $<)
 	@$(CC) $(CFLAGS) -Wno-unused-function -MMD -c $< -o $@
 
-$(BUILD)/$(TARGET).elf: $(OBJS)
+$(BUILD)/$(TARGET).elf: $(OBJS) | libswitchupdate libswitchinput
 	@echo linking ... $(notdir $@)
 	@$(CC) $(LDFLAGS) $^ $(LIBS) -o $@
 

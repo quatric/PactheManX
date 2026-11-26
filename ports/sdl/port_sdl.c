@@ -13,10 +13,16 @@
 #include <SDL2/SDL.h>
 #if defined(__SWITCH__)
 #include <switch.h>
+#include <input_switch.h>
 #elif defined(__WIIU__)
 #include <whb/sdcard.h>
 #include <vpad/input.h>
 #include <input_wiiu.h>
+#endif
+/* the consoles read their controllers, touch screen, keyboard and mouse through libwiiuinput /
+ * libswitchinput; SDL's own game controller layer is for the desktop */
+#if defined(__SWITCH__) || defined(__WIIU__)
+#define USE_LIBINPUT
 #endif
 #include "gfx.h"
 #include "pack.h"
@@ -74,7 +80,7 @@ void port_fatal(const char *message) {
 void port_shutdown(void) {
     if (renderer) SDL_DestroyRenderer(renderer);
     if (window) SDL_DestroyWindow(window);
-#ifdef __WIIU__
+#ifdef USE_LIBINPUT
     INPUT_Shutdown();
 #endif
     SDL_Quit();
@@ -139,7 +145,7 @@ void port_init(void) {
     desktop_dirs();
 #endif
     SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "1");
-#ifdef __WIIU__
+#ifdef USE_LIBINPUT
     /* libwiiuinput reads the controllers, so SDL's joystick layer stays off */
     if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_EVENTS) != 0) exit(1);
 #else
@@ -389,7 +395,7 @@ void port_audio_open(void) {
 /* ================================================================== input */
 
 #define MAX_PADS 4
-#ifdef __WIIU__
+#ifdef USE_LIBINPUT
 /* every controller libwiiuinput sees, one per slot; the first two are the players */
 typedef const input_device *PadRef;
 static input_device wdev[MAX_PADS];
@@ -415,7 +421,7 @@ static int shiftHeld;
 enum { X_JOIN = 16, X_PAUSE = 32, X_CANCEL = 64 };
 
 void in_init(void) {
-#ifdef __WIIU__
+#ifdef USE_LIBINPUT
     INPUT_Init();
 #else
     SDL_StartTextInput();
@@ -426,7 +432,7 @@ static void text_push(char c) {
     if (textN < (int)sizeof textQ) textQ[textN++] = c;
 }
 
-#ifndef __WIIU__
+#ifndef USE_LIBINPUT
 static void open_pad(int index) {
     if (!SDL_IsGameController(index)) return;
     for (int i = 0; i < MAX_PADS; i++)
@@ -450,7 +456,15 @@ static u32 stick_dir(float x, float y) {
     return y < 0 ? 4 : 8;
 }
 
-#ifdef __WIIU__
+#ifdef USE_LIBINPUT
+#ifdef __SWITCH__
+/* + / R / ZR and - / L / ZL are folded together by libswitchinput: read the device's own bits */
+static int w_start(PadRef d) { return (d->raw & HidNpadButton_Plus) != 0; }
+static int w_back(PadRef d) { return (d->raw & HidNpadButton_Minus) != 0; }
+static int w_shoulder(PadRef d) {
+    return (d->raw & (HidNpadButton_L | HidNpadButton_R | HidNpadButton_ZL | HidNpadButton_ZR)) != 0;
+}
+#else
 /* Buttons that libwiiuinput folds together (+ with R, - with L) are read from the device's own bits */
 static int w_classic(PadRef d) { return d->kind == INPUT_DEV_WIIMOTE && d->raw_ext && d->name && d->name[0] == 'C'; }
 static int w_start(PadRef d) {
@@ -487,6 +501,8 @@ static int w_shoulder(PadRef d) {
     default: return 0;
     }
 }
+
+#endif
 
 /* 1 left, 2 right, 4 up, 8 down, X_JOIN, X_PAUSE, X_CANCEL of one controller */
 static u32 pad_bits(PadRef d) {
@@ -573,7 +589,7 @@ static void pointer_from(float wx, float wy) {
     ptrVisible = 1;
 }
 
-#ifdef __WIIU__
+#ifdef USE_LIBINPUT
 static void pump_events(void) {
     SDL_Event e;
     ptrPressed = ptrRightPressed = 0;
@@ -689,7 +705,7 @@ void in_update(void) {
     if (k[SDL_SCANCODE_ESCAPE]) held[KEY_CANCEL] = 1;
     shiftHeld = k[SDL_SCANCODE_LSHIFT] || k[SDL_SCANCODE_RSHIFT];
     for (int i = 0; i < MAX_PADS; i++)
-#ifdef __WIIU__
+#ifdef USE_LIBINPUT
         if (pads[i] && ((pads[i]->held & WPAD_BUTTON_B) || pads[i]->lt > 0.5f || pads[i]->rt > 0.5f))
             shiftHeld = 1;
 #else

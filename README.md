@@ -217,9 +217,14 @@ Dolphin and collects the pictures.
 Pac the Man X is freeware by McSebi Software. This port is not affiliated with McSebi
 Software or with Bandai Namco.
 
-## Updates and leaving the game (Wii)
+## Updates and leaving the game
 
-On start the Wii version checks GitHub for a newer release in the background
-([libwiiupdate](https://github.com/quatric/libwiiupdate)) and offers to install it over the running copy.
-HOME opens the preferences at any time, during play too (the game waits); its last entry, EXIT TO WII MENU,
-leaves the game.
+Every console build checks GitHub for a newer release in the background and offers to install it over
+the running copy, with that console's library: [libwiiupdate](https://github.com/quatric/libwiiupdate) (Wii),
+[libwiiuupdate](https://github.com/quatric/libwiiuupdate) (Wii U), [lib3dsupdate](https://github.com/quatric/lib3dsupdate)
+(3DS) and [libswitchupdate](https://github.com/quatric/libswitchupdate) (Switch). The Wii U and Switch builds read
+their controllers through [libwiiuinput](https://github.com/quatric/libwiiuinput) and
+[libswitchinput](https://github.com/quatric/libswitchinput).
+
+HOME (X on the 3DS, Wii U and Switch) opens the preferences at any time, during play too (the game waits);
+its last entry (EXIT TO WII MENU, or QUIT) leaves the game.

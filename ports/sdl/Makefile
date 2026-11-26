@@ -13,7 +13,7 @@
 SDL_CONFIG	?=	sdl2-config
 ROOT	:=	$(CURDIR)/../..
 BUILD	:=	$(ROOT)/build-sdl
-SRC_GAME	:=	actors engine game levels plist pack settings editor edit_rules ui main
+SRC_GAME	:=	actors engine game levels plist pack settings editor edit_rules ui update main
 CFLAGS	:=	-O2 -g -Wall -ffp-contract=off -DPACX_PORT -DPACX_SDL $(EXTRA) -I$(ROOT)/source -I$(ROOT)/ports/common $(shell $(SDL_CONFIG) --cflags) -I$(shell $(SDL_CONFIG) --prefix)/include
 LIBS	:=	$(shell $(SDL_CONFIG) --libs) -lm
 ifneq (,$(findstring mingw,$(CC))$(findstring Windows,$(OS)))

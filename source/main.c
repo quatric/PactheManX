@@ -253,9 +253,7 @@ int main(int argc, char **argv) {
     rnd_seed((u32)time(NULL));
 #endif
     game_show_splash();
-#ifndef PACX_PORT
     update_start(argc > 0 ? argv[0] : NULL);
-#endif
 
     int pal = gfx_is_pal50(), palPhase = 0;
     int frame = 0;
