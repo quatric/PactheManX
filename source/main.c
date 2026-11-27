@@ -42,7 +42,7 @@
 #else
 static volatile int resetPressed, powerPressed;
 
-static void on_reset(u32 irq, void *ctx) { resetPressed = 1; }
+static void on_reset(void) { resetPressed = 1; }
 static void on_power(void) { powerPressed = 1; }
 static void on_wpad_power(s32 chan) { powerPressed = 1; }
 #endif
