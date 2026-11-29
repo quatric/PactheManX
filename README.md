@@ -228,3 +228,11 @@ their controllers through [libwiiuinput](https://github.com/quatric/libwiiuinput
 
 HOME (X on the 3DS, Wii U and Switch) opens the preferences at any time, during play too (the game waits);
 its last entry (EXIT TO WII MENU, or QUIT) leaves the game.
+
+
+---
+
+## Contact
+
+- Email: quatricsoftware@gmail.com
+- Discord: https://discord.gg/GDsUqK498S
