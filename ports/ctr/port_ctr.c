@@ -21,10 +21,17 @@
 static int quitRequested, audioOk;
 static char dataDir[256], saveDir[256];
 
-int port_quit_requested(void) { return quitRequested || !aptMainLoop(); }
-const char *port_data_dir(void) { return dataDir; }
+int port_quit_requested(void)
+{
+    return quitRequested || !aptMainLoop();
+}
+const char *port_data_dir(void)
+{
+    return dataDir;
+}
 
-const char *port_language(void) {
+const char *port_language(void)
+{
     u8 lang = 1;
     if (R_SUCCEEDED(cfguInit())) {
         CFGU_GetSystemLanguage(&lang);
@@ -33,7 +40,8 @@ const char *port_language(void) {
     return lang == CFG_LANGUAGE_DE ? "de" : lang == CFG_LANGUAGE_FR ? "fr" : "en";
 }
 
-int port_storage_dir(char *out, int size) {
+int port_storage_dir(char *out, int size)
+{
     snprintf(out, size, "%s", saveDir);
     mkdir("sdmc:/3ds", 0777);
     mkdir(out, 0777);
@@ -41,7 +49,8 @@ int port_storage_dir(char *out, int size) {
     return 1;
 }
 
-void port_fatal(const char *message) {
+void port_fatal(const char *message)
+{
     consoleInit(GFX_TOP, NULL);
     printf("Pac the Man X\n\n%s\n\nPress START to exit.\n", message);
     while (aptMainLoop()) {
@@ -56,7 +65,8 @@ void port_fatal(const char *message) {
     exit(1);
 }
 
-void port_init(void) {
+void port_init(void)
+{
     romfsInit();
     snprintf(dataDir, sizeof dataDir, "romfs:");
     snprintf(saveDir, sizeof saveDir, "sdmc:/3ds/pacx");
@@ -64,7 +74,8 @@ void port_init(void) {
     gfxSet3D(false);
 }
 
-void port_shutdown(void) {
+void port_shutdown(void)
+{
     if (audioOk) ndspExit();
     C2D_Fini();
     C3D_Fini();
@@ -74,7 +85,7 @@ void port_shutdown(void) {
 
 /* ================================================================== screen */
 
-#define MAX_TEX 160
+#define MAX_TEX  160
 #define MAX_CMDS 12000
 static Tex textures[MAX_TEX];
 static char texnames[MAX_TEX][40];
@@ -83,7 +94,7 @@ static Tex white;
 static C3D_RenderTarget *top, *bottom;
 
 typedef struct {
-    const Tex *t;               /* NULL: a plain rectangle */
+    const Tex *t; /* NULL: a plain rectangle */
     float sx, sy, sw, sh, x, y, w, h, angle;
     int flip;
     u32 color;
@@ -91,29 +102,48 @@ typedef struct {
 static Cmd cmds[MAX_CMDS];
 static int ncmd;
 
-int gfx_is_widescreen(void) { return 0; }
-int gfx_is_pal50(void) { return 0; }
+int gfx_is_widescreen(void)
+{
+    return 0;
+}
+int gfx_is_pal50(void)
+{
+    return 0;
+}
 void gfx_restore_state(void) {}
-void gfx_set_aspect(int mode) { (void)mode; }
-float gfx_screen_to_view_x(float x) { return x; }
+void gfx_set_aspect(int mode)
+{
+    (void)mode;
+}
+float gfx_screen_to_view_x(float x)
+{
+    return x;
+}
 
-static int pow2(int v) {
+static int pow2(int v)
+{
     int r = 8;
-    while (r < v) r <<= 1;
+    while (r < v)
+        r <<= 1;
     return r;
 }
 
 /* the PICA200 keeps textures in 8x8 tiles, Morton order inside */
-static inline u32 tile_index(int x, int y, int w) {
+static inline u32 tile_index(int x, int y, int w)
+{
     u32 m = (x & 1) | ((y & 1) << 1) | ((x & 2) << 1) | ((y & 2) << 2) | ((x & 4) << 2) | ((y & 4) << 3);
     return ((y >> 3) * (w >> 3) + (x >> 3)) * 64 + m;
 }
 
-static C3D_Tex *make_texture(const u8 *rgba, int w, int h, int opaque) {
+static C3D_Tex *make_texture(const u8 *rgba, int w, int h, int opaque)
+{
     int tw = pow2(w), th = pow2(h);
     C3D_Tex *tex = malloc(sizeof *tex);
     if (!tex) return NULL;
-    if (!C3D_TexInit(tex, tw, th, opaque ? GPU_RGB565 : GPU_RGBA8)) { free(tex); return NULL; }
+    if (!C3D_TexInit(tex, tw, th, opaque ? GPU_RGB565 : GPU_RGBA8)) {
+        free(tex);
+        return NULL;
+    }
     memset(tex->data, 0, tw * th * (opaque ? 2 : 4));
     for (int y = 0; y < h; y++) {
         int ty = y;
@@ -124,7 +154,10 @@ static C3D_Tex *make_texture(const u8 *rgba, int w, int h, int opaque) {
                 ((u16 *)tex->data)[idx] = (u16)(((p[0] >> 3) << 11) | ((p[1] >> 2) << 5) | (p[2] >> 3));
             } else {
                 u8 *d = (u8 *)tex->data + idx * 4;
-                d[0] = p[3]; d[1] = p[2]; d[2] = p[1]; d[3] = p[0];
+                d[0] = p[3];
+                d[1] = p[2];
+                d[2] = p[1];
+                d[3] = p[0];
             }
         }
     }
@@ -134,7 +167,8 @@ static C3D_Tex *make_texture(const u8 *rgba, int w, int h, int opaque) {
     return tex;
 }
 
-void gfx_init(void) {
+void gfx_init(void)
+{
     C3D_Init(C3D_DEFAULT_CMDBUF_SIZE);
     C2D_Init(8192);
     C2D_Prepare();
@@ -146,7 +180,8 @@ void gfx_init(void) {
     white.pw = white.ph = 8;
 }
 
-Tex *gfx_tex(const char *name) {
+Tex *gfx_tex(const char *name)
+{
     for (int i = 0; i < ntex; i++)
         if (strcmp(texnames[i], name) == 0) return &textures[i];
     const PackEntry *e = pack_find(name);
@@ -156,33 +191,52 @@ Tex *gfx_tex(const char *name) {
     ntex++;
     int opaque = !strncmp(name, "bg/", 3) || !strcmp(name, "title") || !strcmp(name, "ending") ||
                  !strcmp(name, "highscore_title");
-    t->w = e->w; t->h = e->h; t->pw = pow2(e->w); t->ph = pow2(e->h); t->fmt = e->fmt; t->mem = NULL;
+    t->w = e->w;
+    t->h = e->h;
+    t->pw = pow2(e->w);
+    t->ph = pow2(e->h);
+    t->fmt = e->fmt;
+    t->mem = NULL;
     t->obj = make_texture(pack_data(e), e->w, e->h, opaque);
     return t;
 }
 
-Tex *gfx_tex_rgba(const u8 *rgba, int w, int h) {
+Tex *gfx_tex_rgba(const u8 *rgba, int w, int h)
+{
     Tex *t = calloc(1, sizeof(Tex));
-    t->w = w; t->h = h; t->pw = pow2(w); t->ph = pow2(h); t->fmt = PK_RGBA8;
+    t->w = w;
+    t->h = h;
+    t->pw = pow2(w);
+    t->ph = pow2(h);
+    t->fmt = PK_RGBA8;
     t->obj = make_texture(rgba, w, h, 0);
     return t;
 }
 
-void gfx_tex_free(Tex *t) {
+void gfx_tex_free(Tex *t)
+{
     if (!t || t->mem) return;
-    if (t->obj) { C3D_TexDelete((C3D_Tex *)t->obj); free(t->obj); }
+    if (t->obj) {
+        C3D_TexDelete((C3D_Tex *)t->obj);
+        free(t->obj);
+    }
     free(t);
 }
 
-void gfx_begin(void) { ncmd = 0; }
+void gfx_begin(void)
+{
+    ncmd = 0;
+}
 
-static inline u8 c8(float v) {
+static inline u8 c8(float v)
+{
     if (v <= 0) return 0;
     if (v >= 1) return 255;
     return (u8)(v * 255.0f + 0.5f);
 }
 
-static void replay(float ox, float oy) {
+static void replay(float ox, float oy)
+{
     const float s = 0.5f;
     C2D_SetTintMode(C2D_TintMult);
     for (int i = 0; i < ncmd; i++) {
@@ -204,7 +258,8 @@ static void replay(float ox, float oy) {
         C2D_DrawParams p = {
             {ox + c->x * s, oy + c->y * s, c->w * s, c->h * s},
             {0, 0},
-            0.0f, 0.0f,
+            0.0f,
+            0.0f,
         };
         if (c->angle > 0.001f || c->angle < -0.001f) {
             /* turns about the middle of the picture: pos is where that middle goes */
@@ -224,7 +279,8 @@ static void replay(float ox, float oy) {
     }
 }
 
-void gfx_end(void) {
+void gfx_end(void)
+{
     C3D_FrameBegin(C3D_FRAME_SYNCDRAW);
     C2D_TargetClear(top, C2D_Color32(0, 0, 0, 255));
     C2D_TargetClear(bottom, C2D_Color32(0, 0, 0, 255));
@@ -235,30 +291,40 @@ void gfx_end(void) {
     C3D_FrameEnd(0);
 }
 
-void gfx_quad(const Tex *t, float qx, float qy, float qw, float qh,
-              float x, float y, float w, float h, float angle, int flip,
-              float r, float g, float b, float a) {
+void gfx_quad(const Tex *t, float qx, float qy, float qw, float qh, float x, float y, float w, float h, float angle,
+              int flip, float r, float g, float b, float a)
+{
     if (!t || !t->obj || a <= 0.001f || ncmd >= MAX_CMDS) return;
     Cmd *c = &cmds[ncmd++];
     c->t = t == &white ? NULL : t;
-    c->sx = qx; c->sy = qy; c->sw = qw; c->sh = qh;
-    c->x = x; c->y = y; c->w = w; c->h = h;
-    c->angle = angle; c->flip = flip;
+    c->sx = qx;
+    c->sy = qy;
+    c->sw = qw;
+    c->sh = qh;
+    c->x = x;
+    c->y = y;
+    c->w = w;
+    c->h = h;
+    c->angle = angle;
+    c->flip = flip;
     c->color = C2D_Color32(c8(r), c8(g), c8(b), c8(a));
 }
 
-void gfx_rect(float x, float y, float w, float h, float r, float g, float b, float a) {
+void gfx_rect(float x, float y, float w, float h, float r, float g, float b, float a)
+{
     gfx_quad(&white, 0, 0, 8, 8, x, y, w, h, 0, 0, r, g, b, a);
 }
 
-void gfx_frame(float x, float y, float w, float h, float t, float r, float g, float b, float a) {
+void gfx_frame(float x, float y, float w, float h, float t, float r, float g, float b, float a)
+{
     gfx_rect(x, y, w, t, r, g, b, a);
     gfx_rect(x, y + h - t, w, t, r, g, b, a);
     gfx_rect(x, y + t, t, h - 2 * t, r, g, b, a);
     gfx_rect(x + w - t, y + t, t, h - 2 * t, r, g, b, a);
 }
 
-void gfx_cursor(float x, float y) {
+void gfx_cursor(float x, float y)
+{
     /* a plain arrow, outlined, tip at (x, y) */
     static const char *shape[] = {
         "X           ", "XX          ", "X.X         ", "X..X        ", "X...X       ", "X....X      ",
@@ -268,27 +334,42 @@ void gfx_cursor(float x, float y) {
     for (int j = 0; j < 17; j++)
         for (int i = 0; i < 12; i++) {
             char c = shape[j][i];
-            if (c == 'X') gfx_rect(x + i, y + j, 1, 1, 0, 0, 0, 1);
-            else if (c == '.') gfx_rect(x + i, y + j, 1, 1, 1, 1, 1, 1);
+            if (c == 'X')
+                gfx_rect(x + i, y + j, 1, 1, 0, 0, 0, 1);
+            else if (c == '.')
+                gfx_rect(x + i, y + j, 1, 1, 1, 1, 1, 1);
         }
 }
 
-int gfx_grab(u8 *rgb, int w, int h) { (void)rgb; (void)w; (void)h; return 0; }
+int gfx_grab(u8 *rgb, int w, int h)
+{
+    (void)rgb;
+    (void)w;
+    (void)h;
+    return 0;
+}
 
 /* ================================================================== sound output */
 
 #define ABUF_FRAMES 1024
-#define NABUF 4
+#define NABUF       4
 static ndspWaveBuf waveBufs[NABUF];
 static s16 *abuf[NABUF];
 static LightLock audioLock;
 static volatile int audioRun;
 static Thread audioThread;
 
-void port_audio_lock(void) { LightLock_Lock(&audioLock); }
-void port_audio_unlock(void) { LightLock_Unlock(&audioLock); }
+void port_audio_lock(void)
+{
+    LightLock_Lock(&audioLock);
+}
+void port_audio_unlock(void)
+{
+    LightLock_Unlock(&audioLock);
+}
 
-static void audio_thread(void *arg) {
+static void audio_thread(void *arg)
+{
     (void)arg;
     while (audioRun) {
         for (int i = 0; i < NABUF; i++) {
@@ -306,9 +387,10 @@ static void audio_thread(void *arg) {
     }
 }
 
-void port_audio_open(void) {
+void port_audio_open(void)
+{
     LightLock_Init(&audioLock);
-    if (R_FAILED(ndspInit())) return;       /* no DSP firmware dumped: play without sound */
+    if (R_FAILED(ndspInit())) return; /* no DSP firmware dumped: play without sound */
     audioOk = 1;
     ndspSetOutputMode(NDSP_OUTPUT_STEREO);
     ndspChnReset(0);
@@ -342,13 +424,15 @@ enum { X_JOIN = 16, X_PAUSE = 32, X_CANCEL = 64 };
 
 void in_init(void) {}
 
-static u32 stick_dir(float x, float y) {
+static u32 stick_dir(float x, float y)
+{
     if (sqrtf(x * x + y * y) < 0.45f) return 0;
     if (fabsf(x) > fabsf(y)) return x < 0 ? 1 : 2;
     return y > 0 ? 4 : 8;
 }
 
-void in_update(void) {
+void in_update(void)
+{
     hidScanInput();
     u32 h = hidKeysHeld();
     circlePosition cp, cs;
@@ -372,7 +456,10 @@ void in_update(void) {
     if (h & KEY_X) b[1] |= 4;
     if (h & KEY_B) b[1] |= 8;
     if (!(b[1] & 15)) b[1] |= stick_dir(cs.dx / 156.0f, cs.dy / 156.0f);
-    if (h & (KEY_L | KEY_R)) { b[0] |= X_JOIN; b[1] |= X_JOIN; }
+    if (h & (KEY_L | KEY_R)) {
+        b[0] |= X_JOIN;
+        b[1] |= X_JOIN;
+    }
     if (h & KEY_START) b[0] |= X_PAUSE;
     if (h & KEY_SELECT) b[0] |= X_CANCEL;
 
@@ -403,8 +490,10 @@ void in_update(void) {
     {
         float sx = cp.dx / 156.0f, sy = cp.dy / 156.0f;
         if (sqrtf(sx * sx + sy * sy) > 0.6f) {
-            if (fabsf(sx) > fabsf(sy)) m |= sx < 0 ? MB_LEFT : MB_RIGHT;
-            else m |= sy > 0 ? MB_UP : MB_DOWN;
+            if (fabsf(sx) > fabsf(sy))
+                m |= sx < 0 ? MB_LEFT : MB_RIGHT;
+            else
+                m |= sy > 0 ? MB_UP : MB_DOWN;
         }
     }
     if (h & KEY_A) m |= MB_OK;
@@ -440,24 +529,62 @@ void in_update(void) {
     }
 }
 
-int in_key(int key) { return held[key]; }
-int in_join(int player) { return player >= 1 && player <= 2 && join[player - 1]; }
-int in_key_pressed(int key) { return held[key] && !prev[key]; }
-int in_any_pressed(void) { return anyPressed || (menuPressed & ~MB_CLICK); }
+int in_key(int key)
+{
+    return held[key];
+}
+int in_join(int player)
+{
+    return player >= 1 && player <= 2 && join[player - 1];
+}
+int in_key_pressed(int key)
+{
+    return held[key] && !prev[key];
+}
+int in_any_pressed(void)
+{
+    return anyPressed || (menuPressed & ~MB_CLICK);
+}
 
-u32 in_menu_held(void) { return menuHeld; }
-u32 in_menu_pressed(void) { return menuPressed; }
-u32 in_menu_repeat(void) { return menuRepeat; }
+u32 in_menu_held(void)
+{
+    return menuHeld;
+}
+u32 in_menu_pressed(void)
+{
+    return menuPressed;
+}
+u32 in_menu_repeat(void)
+{
+    return menuRepeat;
+}
 
-int in_pointer(float *x, float *y) {
+int in_pointer(float *x, float *y)
+{
     if (!touching) return 0;
     *x = ptrX;
     *y = ptrY;
     return 1;
 }
 
-int in_click(void) { return touchPressed; }
-int in_click_held(void) { return touching; }
-int in_right_click(void) { return 0; }
-int in_shift(void) { return shiftHeld; }
-int in_text(char *ch) { (void)ch; return 0; }
+int in_click(void)
+{
+    return touchPressed;
+}
+int in_click_held(void)
+{
+    return touching;
+}
+int in_right_click(void)
+{
+    return 0;
+}
+int in_shift(void)
+{
+    return shiftHeld;
+}
+int in_text(char *ch)
+{
+    (void)ch;
+    return 0;
+}

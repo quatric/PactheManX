@@ -12,7 +12,7 @@
  * pack is a file that is read at start-up (the Wii links it into the program).
  */
 #if defined(PACX_SDL) && !defined(__SWITCH__) && !defined(__WIIU__)
-#define PACX_DESKTOP 1      /* the SDL build for Linux and Windows (the Mac has its own) */
+#define PACX_DESKTOP 1 /* the SDL build for Linux and Windows (the Mac has its own) */
 #endif
 #if defined(PACX_MAC) || defined(PACX_PORT)
 #include <stdint.h>
@@ -24,7 +24,7 @@ typedef int8_t s8;
 typedef int16_t s16;
 typedef int32_t s32;
 typedef int64_t s64;
-#define PACX_NOGX 1
+#define PACX_NOGX     1
 #define PACX_PACKFILE 1
 #else
 #include <gctypes.h>

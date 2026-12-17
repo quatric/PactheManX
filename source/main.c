@@ -11,7 +11,7 @@
 #ifdef PACX_PORT
 #include "port.h"
 #ifdef PACX_SDL
-#include <SDL2/SDL.h>      /* main becomes SDL_main */
+#include <SDL2/SDL.h> /* main becomes SDL_main */
 #endif
 #else
 #include <gccore.h>
@@ -33,7 +33,9 @@
 #ifdef PACX_TEST
 #define TRACE(...) printf(__VA_ARGS__)
 #else
-#define TRACE(...) do { } while (0)
+#define TRACE(...)                                                                                                     \
+    do {                                                                                                               \
+    } while (0)
 #endif
 
 #ifdef PACX_PORT
@@ -42,15 +44,25 @@
 #else
 static volatile int resetPressed, powerPressed;
 
-static void on_reset(void) { resetPressed = 1; }
-static void on_power(void) { powerPressed = 1; }
-static void on_wpad_power(s32 chan) { powerPressed = 1; }
+static void on_reset(void)
+{
+    resetPressed = 1;
+}
+static void on_power(void)
+{
+    powerPressed = 1;
+}
+static void on_wpad_power(s32 chan)
+{
+    powerPressed = 1;
+}
 #endif
 
 /* the title buttons with the D-pad: -1 until it is used */
 static int splashSel = -1;
 
-static Sprite *splash_button(int i) {
+static Sprite *splash_button(int i)
+{
     for (int k = 0; k < layer_count(L(0)); k++) {
         Sprite *s = layer_at(L(0), k);
         if (s && s->kind == K_BUTTON && s->frameIndex == i) return s;
@@ -58,7 +70,8 @@ static Sprite *splash_button(int i) {
     return NULL;
 }
 
-static void splash_input(void) {
+static void splash_input(void)
+{
     u32 rep = in_menu_repeat(), pr = in_menu_pressed();
     if (pr & MB_HOME) {
         ui_open_prefs();
@@ -69,9 +82,12 @@ static void splash_input(void) {
         return;
     }
     if (rep & (MB_LEFT | MB_RIGHT | MB_UP | MB_DOWN)) {
-        if (splashSel < 0) splashSel = 0;
-        else if (rep & (MB_LEFT | MB_UP)) splashSel = (splashSel + 5) % 6;
-        else splashSel = (splashSel + 1) % 6;
+        if (splashSel < 0)
+            splashSel = 0;
+        else if (rep & (MB_LEFT | MB_UP))
+            splashSel = (splashSel + 5) % 6;
+        else
+            splashSel = (splashSel + 1) % 6;
         game.automaticTimerStart = 45;
     }
     float x, y;
@@ -88,7 +104,8 @@ static void splash_input(void) {
 }
 
 /* mouseDown: and keyDown: of the game view */
-static void game_input(void) {
+static void game_input(void)
+{
     if (game.mode == MODE_SPLASH) splash_input();
     float x, y;
     if (in_click() && in_pointer(&x, &y)) {
@@ -106,21 +123,26 @@ static void game_input(void) {
     eng_post(EV_KEY, 0, 0);
 }
 
-static void handle_events(void) {
+static void handle_events(void)
+{
     Event e;
     while (eng_poll(&e)) {
-        if (e.type == EV_PREFS) ui_open_prefs();
-        else game_handle_event(&e);
+        if (e.type == EV_PREFS)
+            ui_open_prefs();
+        else
+            game_handle_event(&e);
     }
 }
 
-static void draw_splash_selection(void) {
+static void draw_splash_selection(void)
+{
     if (game.mode != MODE_SPLASH || splashSel < 0) return;
     Sprite *b = splash_button(splashSel);
     if (b) gfx_frame(b->x - 2, b->y - 2, 52, 52, 2, 1, 1, 0.4f, 0.9f);
 }
 
-static void draw_splash_hint(void) {
+static void draw_splash_hint(void)
+{
     if (game.mode != MODE_SPLASH) return;
 #ifdef PACX_PORT
     ui_text_center(VIEW_H - 16, "X: PREFERENCES   B: QUIT", 3, 1, 0.8f);
@@ -131,7 +153,8 @@ static void draw_splash_hint(void) {
 
 #ifdef PACX_TEST
 /* the scripted run for Dolphin: screenshots of each screen into sd:/shots */
-static void shot(int n) {
+static void shot(int n)
+{
     static u8 rgb[640 * 480 * 3];
     TRACE("pacx: shot %d\n", n);
     gfx_grab(rgb, 640, 480);
@@ -146,7 +169,13 @@ static void shot(int n) {
     if (!f) return;
     u8 h[54] = {'B', 'M'};
     int size = 54 + 640 * 480 * 3;
-    #define LE32(o, v) do { h[o] = (v) & 255; h[o + 1] = ((v) >> 8) & 255; h[o + 2] = ((v) >> 16) & 255; h[o + 3] = ((v) >> 24) & 255; } while (0)
+#define LE32(o, v)                                                                                                     \
+    do {                                                                                                               \
+        h[o] = (v) & 255;                                                                                              \
+        h[o + 1] = ((v) >> 8) & 255;                                                                                   \
+        h[o + 2] = ((v) >> 16) & 255;                                                                                  \
+        h[o + 3] = ((v) >> 24) & 255;                                                                                  \
+    } while (0)
     LE32(2, size);
     LE32(10, 54);
     LE32(14, 40);
@@ -167,41 +196,93 @@ static void shot(int n) {
     fclose(f);
 }
 
-static void name_test_done(const char *t) { (void)t; }
+static void name_test_done(const char *t)
+{
+    (void)t;
+}
 void editor_test(void);
 
 /* returns 1 when the run is over */
-static int test_script(int frame) {
+static int test_script(int frame)
+{
     switch (frame) {
-    case 150: shot(1); break;                                   /* title */
-    case 160: eng_post(EV_NEW_GAME1, 0, 0); break;
-    case 260: shot(2); break;                                   /* ready */
-    case 900: shot(3); break;                                   /* playing */
-    case 910: eng_post(EV_PAUSE, 0, 0); break;
-    case 930: shot(4); break;                                   /* paused */
-    case 940: game.keyEvent = KEY_CANCEL; eng_post(EV_KEY, 0, 0); break;
-    case 1000: eng_post(EV_HIGHSCORES, 0, 0); break;
-    case 1100: shot(5); break;                                  /* high scores */
-    case 1110: game_show_splash(); eng_post(EV_HELP, 0, 0); break;
-    case 1250: shot(6); break;                                  /* help */
-    case 1260: game_show_splash(); break;
-    case 1300: ui_open_prefs(); break;
-    case 1320: shot(7); break;                                  /* preferences */
-    case 1330: ui_close_all(); break;
-    case 1340: editor_open(); break;
-    case 1380: shot(8); break;                                  /* editor */
-    case 1385: editor_test(); break;
-    case 1395: shot(10); break;                                 /* edited level */
-    case 1400: ui_text_entry("Congratulations Player 1! You reached the Top 10.", "PACMAN", 19, name_test_done); break;
-    case 1460: shot(9); break;                                  /* keyboard */
-    case 1470: eng_post(EV_NEW_GAME2, 0, 0); break;
-    case 1520: return 1;
+    case 150:
+        shot(1);
+        break; /* title */
+    case 160:
+        eng_post(EV_NEW_GAME1, 0, 0);
+        break;
+    case 260:
+        shot(2);
+        break; /* ready */
+    case 900:
+        shot(3);
+        break; /* playing */
+    case 910:
+        eng_post(EV_PAUSE, 0, 0);
+        break;
+    case 930:
+        shot(4);
+        break; /* paused */
+    case 940:
+        game.keyEvent = KEY_CANCEL;
+        eng_post(EV_KEY, 0, 0);
+        break;
+    case 1000:
+        eng_post(EV_HIGHSCORES, 0, 0);
+        break;
+    case 1100:
+        shot(5);
+        break; /* high scores */
+    case 1110:
+        game_show_splash();
+        eng_post(EV_HELP, 0, 0);
+        break;
+    case 1250:
+        shot(6);
+        break; /* help */
+    case 1260:
+        game_show_splash();
+        break;
+    case 1300:
+        ui_open_prefs();
+        break;
+    case 1320:
+        shot(7);
+        break; /* preferences */
+    case 1330:
+        ui_close_all();
+        break;
+    case 1340:
+        editor_open();
+        break;
+    case 1380:
+        shot(8);
+        break; /* editor */
+    case 1385:
+        editor_test();
+        break;
+    case 1395:
+        shot(10);
+        break; /* edited level */
+    case 1400:
+        ui_text_entry("Congratulations Player 1! You reached the Top 10.", "PACMAN", 19, name_test_done);
+        break;
+    case 1460:
+        shot(9);
+        break; /* keyboard */
+    case 1470:
+        eng_post(EV_NEW_GAME2, 0, 0);
+        break;
+    case 1520:
+        return 1;
     }
     return 0;
 }
 #endif
 
-int main(int argc, char **argv) {
+int main(int argc, char **argv)
+{
 #ifdef PACX_PORT
     port_init();
 #endif
@@ -261,14 +342,14 @@ int main(int argc, char **argv) {
         in_update();
         audio_update();
 
-        int updating = update_frame();      /* the update box has the controls while it is open */
+        int updating = update_frame(); /* the update box has the controls while it is open */
         if (updating) {
         } else if (ui_active()) {
             ui_update();
         } else if (editor_active()) {
             editor_update();
         } else {
-            ui_update();            /* opens the panels the game asked for */
+            ui_update(); /* opens the panels the game asked for */
             if (!ui_active()) game_input();
         }
         if (!editor_active() && !ui_active() && !updating) handle_events();
@@ -281,7 +362,8 @@ int main(int argc, char **argv) {
             steps = palPhase == 0 ? 2 : 1;
         }
         if (!editor_active() && !ui_active() && !updating)
-            for (int i = 0; i < steps && anim.running; i++) eng_step();
+            for (int i = 0; i < steps && anim.running; i++)
+                eng_step();
 
         gfx_begin();
         if (editor_active()) {
@@ -320,7 +402,7 @@ int main(int argc, char **argv) {
     port_shutdown();
 #else
     if (powerPressed) SYS_ResetSystem(SYS_POWEROFF, 0, 0);
-    SYS_ResetSystem(SYS_RETURNTOMENU, 0, 0);    /* the menu's exit item, or the console's reset button */
+    SYS_ResetSystem(SYS_RETURNTOMENU, 0, 0); /* the menu's exit item, or the console's reset button */
 #endif
     return 0;
 }

@@ -3,12 +3,12 @@
 /* the PM* sprite classes (actors.c) */
 #include "engine.h"
 
-void actor_start(Sprite *s);                    /* PMSprite.start, from createSprite:xPos:yPos: */
+void actor_start(Sprite *s); /* PMSprite.start, from createSprite:xPos:yPos: */
 
 void player_start(Sprite *s, int nr, int autoPlayer);
 void player_set_frameset(Sprite *s);
 void player_move_to_start(Sprite *s);
-int  player_double_score(const Sprite *s);
+int player_double_score(const Sprite *s);
 
 void ghost_start(Sprite *s, int nr, int x, int y);
 void ghost_set_frameset(Sprite *s);
@@ -19,7 +19,7 @@ void ghost_send_back_to_start(Sprite *s);
 
 void extra_start(Sprite *s, int nr, Sprite *arrow);
 
-int  char_glyph(int c, int *accent);            /* startWithCharacter: the frame and the accent */
+int char_glyph(int c, int *accent); /* startWithCharacter: the frame and the accent */
 void char_move_to_start(Sprite *s);
 
 void digit_start(Sprite *s, int digitNr, int playerNr, const int *value);

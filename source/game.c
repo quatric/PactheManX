@@ -17,20 +17,22 @@ FrameSet *fs_player[16], *fs_ghosts[16], *fs_points[5];
 FrameSet *fs_die_part1, *fs_ghost_run, *fs_ghost, *fs_extra;
 static FrameSet *fs_pellet, *fs_super_pellet, *fs_background;
 
-static int keysEnabled;     /* updateSettings: the game keys only work in a game */
-static int pointsColor;     /* 545a8 */
+static int keysEnabled; /* updateSettings: the game keys only work in a game */
+static int pointsColor; /* 545a8 */
 
 /* ================================================================== start-up */
 
-void game_init(void) {
+void game_init(void)
+{
     memset(&game, 0, sizeof game);
     game.difficulty = 2;
     game.lastEntry[0] = game.lastEntry[1] = -1;
 
-    static const char *whole[] = {"arrow", "title", "pellet", "barrier", "game_over", "heart",
-                                  "ready", "pause", "ending", "spot", "help", "the_end",
+    static const char *whole[] = {"arrow",           "title",    "pellet",   "barrier",  "game_over", "heart",
+                                  "ready",           "pause",    "ending",   "spot",     "help",      "the_end",
                                   "highscore_title", "citadel1", "citadel2", "citadel3", "citadel4"};
-    for (unsigned i = 0; i < sizeof whole / sizeof whole[0]; i++) fs_whole(whole[i]);
+    for (unsigned i = 0; i < sizeof whole / sizeof whole[0]; i++)
+        fs_whole(whole[i]);
     fs_pellet = fs_find("pellet");
 
     fs_extra = fs_split("extra", 32, 32);
@@ -40,15 +42,16 @@ void game_init(void) {
     FrameSet *die2 = fs_split("die_part2", 96, 96);
     fs_dup("die_stars", die2, 0, 14);
     fs_split("pop", 96, 96);
-    FrameSet *pl[4] = {fs_split("player1", 32, 32), fs_split("player1_flash", 32, 32),
-                       fs_split("player2", 32, 32), fs_split("player2_flash", 32, 32)};
+    FrameSet *pl[4] = {fs_split("player1", 32, 32), fs_split("player1_flash", 32, 32), fs_split("player2", 32, 32),
+                       fs_split("player2_flash", 32, 32)};
     fs_split("buttons", 48, 48);
     fs_ghost = fs_split("ghost", 32, 32);
     fs_ghost_run = fs_split("ghost_run", 32, 32);
     fs_split("tile", 11, 11);
     fs_split("tile2", 11, 11);
     FrameSet *pts = fs_split("points", 18, 21);
-    for (int i = 0; i < 5; i++) fs_points[i] = fs_dup("points_row", pts, i * 8, i * 8 + 7);
+    for (int i = 0; i < 5; i++)
+        fs_points[i] = fs_dup("points_row", pts, i * 8, i * 8 + 7);
     FrameSet *font = fs_split("font", 16, 26);
     FrameSet *small = fs_split("font_small", 8, 13);
     char name[32];
@@ -66,7 +69,8 @@ void game_init(void) {
             fs_player[s * 4 + d] = f;
         }
     /* 54360: four ghosts, four directions, three frames */
-    for (int i = 0; i < 16; i++) fs_ghosts[i] = fs_dup("ghost_dir", fs_ghost, i * 3, i * 3 + 2);
+    for (int i = 0; i < 16; i++)
+        fs_ghosts[i] = fs_dup("ghost_dir", fs_ghost, i * 3, i * 3 + 2);
 
     /* the players collide with the pellets, super pellets, ghosts and extras */
     eng_layer_collides(L(4), L(2));
@@ -79,20 +83,29 @@ void game_init(void) {
 
 /* ================================================================== level data */
 
-static int tile_at(int layer, int x, int y) {
+static int tile_at(int layer, int x, int y)
+{
     if (x < 0 || x >= LV_W || y < 0 || y >= LV_H) return 0;
     return game.tiles[layer][x][y];
 }
 
-static void set_tile(int layer, int x, int y, int v) {
+static void set_tile(int layer, int x, int y, int v)
+{
     if (x < 0 || x >= LV_W || y < 0 || y >= LV_H) return;
     game.tiles[layer][x][y] = v;
 }
 
-int game_count_levels(void) { return game.custom.n ? game.custom.n : 25; }
-static int is_last_level(void) { return game.levelNr == game_count_levels() - 1; }
+int game_count_levels(void)
+{
+    return game.custom.n ? game.custom.n : 25;
+}
+static int is_last_level(void)
+{
+    return game.levelNr == game_count_levels() - 1;
+}
 
-int game_next_ghost_time(void) {
+int game_next_ghost_time(void)
+{
     int l = game.levelNr;
     if (l > 22) return 3;
     if (l > 17) return 4;
@@ -100,10 +113,11 @@ int game_next_ghost_time(void) {
     return l < 8 ? 7 : 6;
 }
 
-static const LevelSet *editorSet;     /* the editor's levels while one of them is tried */
+static const LevelSet *editorSet; /* the editor's levels while one of them is tried */
 static int editorReturn;
 
-static void load_level_set(void) {
+static void load_level_set(void)
+{
     game.automaticTimerStart = 45;
     levels_free(&game.custom);
     if (editorSet) {
@@ -120,7 +134,8 @@ static void load_level_set(void) {
 static char tileset[16], background[40];
 
 /* loadStandardLevel: / loadCustomLevel: */
-static void load_level(int idx) {
+static void load_level(int idx)
+{
     const Level *l;
     int custom = game.custom.n > 0;
     if (custom) {
@@ -133,10 +148,12 @@ static void load_level(int idx) {
     }
     memset(game.tiles, 0, sizeof game.tiles);
     for (int r = 0; r < LV_H; r++)
-        for (int c = 0; c < LV_W; c++) game.tiles[0][c][r] = l->tiles[r][c] - 'A';
+        for (int c = 0; c < LV_W; c++)
+            game.tiles[0][c][r] = l->tiles[r][c] - 'A';
     set_tile(2, l->p1x, l->p1y, 1);
     set_tile(2, l->p2x, l->p2y, 2);
-    for (int i = 0; i < l->nsp; i++) set_tile(1, l->sp[i][0], l->sp[i][1], 1);
+    for (int i = 0; i < l->nsp; i++)
+        set_tile(1, l->sp[i][0], l->sp[i][1], 1);
     game.tileColor[0] = l->red / 255.0f;
     game.tileColor[1] = l->green / 255.0f;
     game.tileColor[2] = l->blue / 255.0f;
@@ -148,27 +165,41 @@ static void load_level(int idx) {
     game.citadelNr = citadel_number(l->citadel);
 }
 
-int game_direction_allowed(int dir, int x, int y) {
-    if (x < 0) x = 0;
-    else if (x > 12) x = 12;
-    if (y < 0) y = 0;
-    else if (y > 9) y = 9;
+int game_direction_allowed(int dir, int x, int y)
+{
+    if (x < 0)
+        x = 0;
+    else if (x > 12)
+        x = 12;
+    if (y < 0)
+        y = 0;
+    else if (y > 9)
+        y = 9;
     int t = tile_at(0, x, y);
     if (t > 17) t = 0;
     return (dir & t) != 0;
 }
 
-int game_is_citadel_entry(int x, int y) { return game.citadelEntryX == x && game.citadelEntryY == y; }
+int game_is_citadel_entry(int x, int y)
+{
+    return game.citadelEntryX == x && game.citadelEntryY == y;
+}
 
-int game_home_direction(int x, int y) {
-    if (x < 0) x = 0;
-    else if (x > 12) x = 12;
-    if (y < 0) y = 0;
-    else if (y > 9) y = 9;
+int game_home_direction(int x, int y)
+{
+    if (x < 0)
+        x = 0;
+    else if (x > 12)
+        x = 12;
+    if (y < 0)
+        y = 0;
+    else if (y > 9)
+        y = 9;
     return tile_at(3, x, y);
 }
 
-static void create_home_directions(void) {
+static void create_home_directions(void)
+{
     set_tile(3, game.citadelEntryX, game.citadelEntryY + 1, 8);
     for (int pass = 0; pass < 2; pass++) {
         int changes;
@@ -178,15 +209,23 @@ static void create_home_directions(void) {
                 for (int x = 0; x <= 12; x++) {
                     if (tile_at(3, x, y)) continue;
                     int t = tile_at(0, x, y), v = 0;
-                    if (x <= 11 && (t & 2) && tile_at(3, x + 1, y)) v = 2;
-                    else if (x > 0 && (t & 1) && tile_at(3, x - 1, y)) v = 1;
-                    else if (y <= 8 && (t & 8) && tile_at(3, x, y + 1)) v = 8;
-                    else if (y > 0 && (t & 4) && tile_at(3, x, y - 1)) v = 4;
+                    if (x <= 11 && (t & 2) && tile_at(3, x + 1, y))
+                        v = 2;
+                    else if (x > 0 && (t & 1) && tile_at(3, x - 1, y))
+                        v = 1;
+                    else if (y <= 8 && (t & 8) && tile_at(3, x, y + 1))
+                        v = 8;
+                    else if (y > 0 && (t & 4) && tile_at(3, x, y - 1))
+                        v = 4;
                     else if (pass) {
-                        if (x == 12 && (t & 2) && tile_at(3, 0, y)) v = 2;
-                        else if (x == 0 && (t & 1) && tile_at(3, 12, y)) v = 1;
-                        else if (y == 9 && (t & 8) && tile_at(3, x, 0)) v = 8;
-                        else if (y == 0 && (t & 4) && tile_at(3, x, 9)) v = 4;
+                        if (x == 12 && (t & 2) && tile_at(3, 0, y))
+                            v = 2;
+                        else if (x == 0 && (t & 1) && tile_at(3, 12, y))
+                            v = 1;
+                        else if (y == 9 && (t & 8) && tile_at(3, x, 0))
+                            v = 8;
+                        else if (y == 0 && (t & 4) && tile_at(3, x, 9))
+                            v = 4;
                     }
                     if (v) {
                         set_tile(3, x, y, v);
@@ -199,21 +238,27 @@ static void create_home_directions(void) {
 
 /* ================================================================== level building */
 
-static void add_tile_sprite(int x, int y, FrameSet *fs, int frame, int xo, int yo) {
+static void add_tile_sprite(int x, int y, FrameSet *fs, int frame, int xo, int yo)
+{
     Sprite *s = spr_create(L(1), K_SPRITE);
     spr_move_to(s, (float)(44 * x + 11 * xo + 34), (float)(44 * y + 11 * yo + 36));
     spr_set_frameset_index(s, fs, frame);
     spr_set_color(s, game.tileColor[0], game.tileColor[1], game.tileColor[2], game.tileColor[3]);
 }
 
-typedef struct { int x, y; FrameSet *fs; } TileCtx;
+typedef struct {
+    int x, y;
+    FrameSet *fs;
+} TileCtx;
 
-static void emit_tile(void *u, int frame, int xo, int yo) {
+static void emit_tile(void *u, int frame, int xo, int yo)
+{
     TileCtx *c = u;
     add_tile_sprite(c->x, c->y, c->fs, frame, xo, yo);
 }
 
-static void add_pellet_sprites(int x, int y, int type, int right, int down) {
+static void add_pellet_sprites(int x, int y, int type, int right, int down)
+{
     Sprite *s;
     if (type == 1) {
         s = spr_create(L(2), K_SPRITE);
@@ -237,13 +282,15 @@ static void add_pellet_sprites(int x, int y, int type, int right, int down) {
     }
 }
 
-static Sprite *create_player(int x, int y, int nr) {
+static Sprite *create_player(int x, int y, int nr)
+{
     Sprite *p = spr_create_at(L(4), K_PLAYER, x, y);
     player_start(p, nr, game.mode == MODE_DEMO);
     return p;
 }
 
-static void build_level(int players) {
+static void build_level(int players)
+{
     eng_remove_all();
     game.countExtrasAppeared = 0;
     load_level(game.levelNr);
@@ -391,13 +438,15 @@ static void build_level(int players) {
 
 /* ================================================================== settings */
 
-void game_update_settings(void) {
+void game_update_settings(void)
+{
     keysEnabled = game.mode == MODE_GAME;
     mus_set_volume(cfg.musicVol);
     snd_set_volume(cfg.soundVol);
 }
 
-void game_table_name(char *out, int max) {
+void game_table_name(char *out, int max)
+{
     /* highscoreTableName: "<LevelFile>_<Difficulty>" */
     game.difficulty = cfg.difficulty;
     snprintf(out, max, "%s_%d", cfg.levelFile[0] ? cfg.levelFile : "Standard levels.plist", cfg.difficulty);
@@ -405,12 +454,14 @@ void game_table_name(char *out, int max) {
 
 /* ================================================================== players and keys */
 
-int game_player_nr(void) {
+int game_player_nr(void)
+{
     if (layer_count(L(4)) == 1) return layer_at(L(4), 0)->u.pl.playerNr;
     return 0;
 }
 
-Sprite *game_player(int nr) {
+Sprite *game_player(int nr)
+{
     if (layer_count(L(4)) == 1) return layer_at(L(4), 0);
     for (int i = 0; i < layer_count(L(4)); i++) {
         Sprite *s = layer_at(L(4), i);
@@ -419,32 +470,47 @@ Sprite *game_player(int nr) {
     return NULL;
 }
 
-int game_key_down(int player, int dir) {
+int game_key_down(int player, int dir)
+{
     if (!keysEnabled) return 0;
     int k;
     switch (dir) {
-    case 1: k = 0; break;
-    case 2: k = 1; break;
-    case 4: k = 2; break;
-    case 8: k = 3; break;
-    default: return 0;
+    case 1:
+        k = 0;
+        break;
+    case 2:
+        k = 1;
+        break;
+    case 4:
+        k = 2;
+        break;
+    case 8:
+        k = 3;
+        break;
+    default:
+        return 0;
     }
     if (player == 2) return in_key(KEY_LEFT2 + k);
     if (player == 1) return in_key(KEY_LEFT1 + k);
     return in_key(KEY_LEFT1 + k) || in_key(KEY_LEFT2 + k);
 }
 
-int game_moving_allowed(void) {
+int game_moving_allowed(void)
+{
     if (game.moveDelay == 0) return 1;
     if (game.mode != MODE_DEMO) return 0;
     return game.gameOver != 0;
 }
 
-static void set_move_delay(int secs) { game.moveDelay = secs * FPS; }
+static void set_move_delay(int secs)
+{
+    game.moveDelay = secs * FPS;
+}
 
 /* ================================================================== scoring */
 
-void game_add_score(int pts, Sprite *player) {
+void game_add_score(int pts, Sprite *player)
+{
     int i = player->u.pl.playerNr - 1;
     if (i < 0 || i > 1) return;
     int old = game.score[i];
@@ -455,7 +521,8 @@ void game_add_score(int pts, Sprite *player) {
     }
 }
 
-void game_create_points(int pts, Sprite *player) {
+void game_create_points(int pts, Sprite *player)
+{
     static const int widths[8] = {16, 12, 16, 16, 18, 16, 16, 16};
     int px = spr_px(player), py = spr_py(player);
     char s[20];
@@ -475,13 +542,16 @@ void game_create_points(int pts, Sprite *player) {
     pointsColor = pointsColor + 1 == 5 ? 0 : pointsColor + 1;
 }
 
-void game_super_pellet_eaten(void) {
+void game_super_pellet_eaten(void)
+{
     game.ghostsEaten = 0;
-    for (int i = 0; i < layer_count(L(5)); i++) ghost_start_running_away(layer_at(L(5), i));
+    for (int i = 0; i < layer_count(L(5)); i++)
+        ghost_start_running_away(layer_at(L(5), i));
     if (game.mode == MODE_GAME && !snd_is_playing(SND_SCARED)) snd_play_loop(SND_SCARED);
 }
 
-void game_ghost_eaten(Sprite *player) {
+void game_ghost_eaten(Sprite *player)
+{
     static const int scores[10] = {200, 400, 500, 800, 1000, 2000, 3000, 4000, 5000, 10000};
     static const int table[4][4] = {{0, 1, 3, 5}, {1, 4, 5, 7}, {4, 5, 7, 8}, {4, 6, 8, 9}};
     set_move_delay(1);
@@ -496,7 +566,8 @@ void game_ghost_eaten(Sprite *player) {
     if (game.mode == MODE_GAME && !snd_is_playing(SND_RUNNING_HOME)) snd_play_loop(SND_RUNNING_HOME);
 }
 
-void game_player_starts_dying(int nr) {
+void game_player_starts_dying(int nr)
+{
     set_move_delay(3);
     if (game.mode == MODE_GAME && game.lives[nr - 1] > 0) game.lives[nr - 1]--;
     for (int i = 0; i < layer_count(L(5)); i++) {
@@ -508,7 +579,8 @@ void game_player_starts_dying(int nr) {
     if (game.lives[0] == 0 && game.lives[1] == 0) game.playerCanJoin = 0;
 }
 
-void game_player_dying_completed(Sprite *player) {
+void game_player_dying_completed(Sprite *player)
+{
     game_sprite_pops(player, 1);
     if (game.lives[0] == 0 && game.lives[1] == 0) {
         layer_remove_all(L(9));
@@ -523,7 +595,8 @@ void game_player_dying_completed(Sprite *player) {
     }
 }
 
-void game_sprite_pops(Sprite *s, int isPlayer) {
+void game_sprite_pops(Sprite *s, int isPlayer)
+{
     Sprite *p = spr_create(L(8), K_SPRITE);
     spr_move_to(p, s->x + -32.0f, -32.0f + s->y);
     spr_set_frameset_name(p, "die_stars");
@@ -534,19 +607,21 @@ void game_sprite_pops(Sprite *s, int isPlayer) {
 
 /* ================================================================== starting and ending */
 
-static void play_music(void) {
+static void play_music(void)
+{
     if (game.mode != MODE_GAME || mus_is_playing()) return;
     mus_play(rnd(0, 3), 1);
 }
 
-static void start_new_game(int level, int mode, int players) {
+static void start_new_game(int level, int mode, int players)
+{
     if (mode == MODE_GAME) mus_stop();
     game.levelNr = level;
     game.mode = mode;
     int d = cfg.difficulty;
     game.difficulty = (d >= 1 && d <= 4) ? d : 2;
     if (game.mode == MODE_GAME && players == 0 && game.difficulty == 4) {
-        game.alertPending = 1;      /* NoTwoPlayer */
+        game.alertPending = 1; /* NoTwoPlayer */
         return;
     }
     load_level_set();
@@ -578,7 +653,8 @@ static void start_new_game(int level, int mode, int players) {
     play_music();
 }
 
-static Sprite *black_fade(void) {
+static Sprite *black_fade(void)
+{
     Sprite *s = spr_create(L(15), K_SPRITE);
     spr_set_empty(s, 640, 480, 0, 0, 0, 1);
     spr_fadein(s, 3.0f);
@@ -588,7 +664,8 @@ static Sprite *black_fade(void) {
 static void show_credits(void);
 static void check_highscore_made(void);
 
-void game_over(void) {
+void game_over(void)
+{
     game.gameOver = 1;
     switch (game.mode) {
     case MODE_HIGHSCORES:
@@ -634,13 +711,16 @@ void game_over(void) {
 
 /* ================================================================== timers */
 
-static void check_continuous_sounds(void) {
+static void check_continuous_sounds(void)
+{
     if (game.mode != MODE_GAME) return;
     int anyHome = 0, anyScared = 0;
     for (int i = 0; i < layer_count(L(5)); i++) {
         int st = layer_at(L(5), i)->u.gh.state;
-        if (st == 4) anyHome = 1;
-        else if (st == 3 || st == 5) anyScared = 1;
+        if (st == 4)
+            anyHome = 1;
+        else if (st == 3 || st == 5)
+            anyScared = 1;
     }
     if (!game.levelCompleted && anyHome) {
         if (!snd_is_playing(SND_RUNNING_HOME)) snd_play(SND_RUNNING_HOME);
@@ -654,7 +734,8 @@ static void check_continuous_sounds(void) {
     }
 }
 
-static void check_if_ghost_must_come_out(void) {
+static void check_if_ghost_must_come_out(void)
+{
     if (game.moveDelay > 0) return;
     int n = layer_count(L(5));
     for (int i = 0; i < n; i++)
@@ -682,7 +763,8 @@ static void check_if_ghost_must_come_out(void) {
     }
 }
 
-static void check_if_extra_must_appear(void) {
+static void check_if_extra_must_appear(void)
+{
     if (game.gameFinished || game.gameOver) return;
     if (layer_count(L(6)) >= layer_count(L(4))) return;
     if (layer_count(L(2)) < 60) return;
@@ -692,8 +774,8 @@ static void check_if_extra_must_appear(void) {
     if (game.nextras <= 0) return;
     int i = rnd(0, game.nextras - 1);
     int x = game.extraX[i], y = game.extraY[i];
-    if (!game_direction_allowed(1, x, y) && !game_direction_allowed(2, x, y) &&
-        !game_direction_allowed(4, x, y) && !game_direction_allowed(8, x, y))
+    if (!game_direction_allowed(1, x, y) && !game_direction_allowed(2, x, y) && !game_direction_allowed(4, x, y) &&
+        !game_direction_allowed(8, x, y))
         return;
     int px = 44 * x + 40, py = 44 * y + 42;
     for (int k = 0; k < layer_count(L(4)); k++) {
@@ -712,14 +794,14 @@ static void check_if_extra_must_appear(void) {
     game.countExtrasAppeared++;
 }
 
-void game_timer_changed(void) {
+void game_timer_changed(void)
+{
     if (game.mode == MODE_SPLASH) {
         if (game.splashTimer > 0 && --game.splashTimer == 0 && !mus_is_playing()) {
             mus_set_volume(cfg.musicVol);
             mus_play(MUS_TITLE, 0);
         }
-        if (game.automaticTimerStart > 0 && --game.automaticTimerStart == 0)
-            start_new_game(0, MODE_DEMO, 0);
+        if (game.automaticTimerStart > 0 && --game.automaticTimerStart == 0) start_new_game(0, MODE_DEMO, 0);
     }
     if (game.automaticTimerRun > 0 && game.mode <= 6 && ((0x74 >> game.mode) & 1)) {
         if (--game.automaticTimerRun == 0) game_over();
@@ -730,7 +812,8 @@ void game_timer_changed(void) {
     }
 }
 
-static void next_level(void) {
+static void next_level(void)
+{
     game.timeForNextGhost = game_next_ghost_time();
     game.levelCompleted = 0;
     game.levelNr++;
@@ -739,7 +822,8 @@ static void next_level(void) {
     play_music();
 }
 
-void game_frame_finished(void) {
+void game_frame_finished(void)
+{
     if (game.mode != MODE_GAME && game.mode != MODE_DEMO) return;
 
     if (game.gameFinished == 1 && rnd(0, FPS / 10) == 0) {
@@ -749,12 +833,24 @@ void game_frame_finished(void) {
         spr_set_frame_speed(p, 30);
         p->deleteAfterAnimation = 1;
         switch (rnd(0, 5)) {
-        case 0: spr_set_color(p, 1, 1, 1, 1); break;
-        case 1: spr_set_color(p, 0, 1, 0, 1); break;
-        case 2: spr_set_color(p, 1, 0, 0, 1); break;
-        case 3: spr_set_color(p, 1, 1, 0, 1); break;
-        case 4: spr_set_color(p, 1, 0, 1, 1); break;
-        case 5: spr_set_color(p, 0, 1, 1, 1); break;
+        case 0:
+            spr_set_color(p, 1, 1, 1, 1);
+            break;
+        case 1:
+            spr_set_color(p, 0, 1, 0, 1);
+            break;
+        case 2:
+            spr_set_color(p, 1, 0, 0, 1);
+            break;
+        case 3:
+            spr_set_color(p, 1, 1, 0, 1);
+            break;
+        case 4:
+            spr_set_color(p, 1, 0, 1, 1);
+            break;
+        case 5:
+            spr_set_color(p, 0, 1, 1, 1);
+            break;
         }
         int x = rnd(0, 544);
         int y = rnd(0, 384);
@@ -798,8 +894,10 @@ void game_frame_finished(void) {
                 return;
             }
             if (game.levelCompleted) {
-                if (game.tryLevel || is_last_level()) game_over();
-                else next_level();
+                if (game.tryLevel || is_last_level())
+                    game_over();
+                else
+                    next_level();
                 return;
             }
         }
@@ -816,20 +914,25 @@ void game_frame_finished(void) {
 
 /* ================================================================== high scores */
 
-static void check_highscore_made(void) {
+static void check_highscore_made(void)
+{
     if (game.mode != MODE_GAME || game.tryLevel) return;
     char t[80];
     game_table_name(t, sizeof t);
     int r1 = hs_score_ranks(t, game.score[0]);
     int r2 = hs_score_ranks(t, game.score[1]);
-    if (r1 && r2) game.nameInputPending = 3;
-    else if (r1) game.nameInputPending = 1;
-    else if (r2) game.nameInputPending = 2;
+    if (r1 && r2)
+        game.nameInputPending = 3;
+    else if (r1)
+        game.nameInputPending = 1;
+    else if (r2)
+        game.nameInputPending = 2;
 }
 
 static void show_highscores(void);
 
-void game_enter_new_score(int player) {
+void game_enter_new_score(int player)
+{
     HsEntry e;
     memset(&e, 0, sizeof e);
     e.score = game.score[player - 1];
@@ -853,18 +956,33 @@ void game_enter_new_score(int player) {
 }
 
 /* createCharSprite:x:y:flashing: */
-static void create_char(int c, int col, int row, int flashing) {
+static void create_char(int c, int col, int row, int flashing)
+{
     int xstep, ystep, x0, y0, ady, adx;
     const char *font;
     if (game.mode == MODE_CREDITS) {
-        xstep = 16; ystep = 50; x0 = 20; y0 = 50; ady = 24; adx = 4;
+        xstep = 16;
+        ystep = 50;
+        x0 = 20;
+        y0 = 50;
+        ady = 24;
+        adx = 4;
         font = (row & 1) ? "font0" : "font2";
     } else if (game.mode == MODE_HELP) {
-        xstep = 8; ystep = 38; y0 = 96; ady = 14; adx = 2;
+        xstep = 8;
+        ystep = 38;
+        y0 = 96;
+        ady = 14;
+        adx = 2;
         x0 = (row & 1) ? 100 : 40;
         font = (row & 1) ? "font_small1" : "font_small2";
     } else {
-        xstep = 16; ystep = 34; x0 = 20; y0 = 90; ady = 24; adx = 4;
+        xstep = 16;
+        ystep = 34;
+        x0 = 20;
+        y0 = 90;
+        ady = 24;
+        adx = 4;
         font = row == 10 ? "font1" : (row & 1) ? "font0" : "font2";
     }
     int x = xstep * col + x0, y = ystep * row + y0;
@@ -893,7 +1011,8 @@ static void create_char(int c, int col, int row, int flashing) {
 }
 
 /* writes a UTF-8 string from column col on, skipping spaces */
-static void create_text(const char *s, int col, int row, int flashing) {
+static void create_text(const char *s, int col, int row, int flashing)
+{
     const unsigned char *p = (const unsigned char *)s;
     for (int i = 0; *p; i++) {
         int c = *p++;
@@ -902,14 +1021,16 @@ static void create_text(const char *s, int col, int row, int flashing) {
     }
 }
 
-static int utf8_len(const char *s) {
+static int utf8_len(const char *s)
+{
     int n = 0;
     for (; *s; s++)
         if ((*s & 0xC0) != 0x80) n++;
     return n;
 }
 
-static void show_highscores(void) {
+static void show_highscores(void)
+{
     if (game.mode == MODE_HIGHSCORES) return;
     game.mode = MODE_HIGHSCORES;
     game.automaticTimerRun = 15;
@@ -963,7 +1084,8 @@ static void show_highscores(void) {
 
 /* ================================================================== help and credits */
 
-static void show_help(void) {
+static void show_help(void)
+{
     if (game.mode == MODE_HELP) return;
     game.mode = MODE_HELP;
     game.automaticTimerRun = 25;
@@ -1008,7 +1130,8 @@ static void show_help(void) {
     eng_start_fadein(0.5f);
 }
 
-static void show_credits(void) {
+static void show_credits(void)
+{
     if (game.mode == MODE_CREDITS) return;
     game.mode = MODE_CREDITS;
     game.automaticTimerRun = 25;
@@ -1024,10 +1147,11 @@ static void show_credits(void) {
 
 /* ================================================================== splash */
 
-void game_show_splash(void) {
+void game_show_splash(void)
+{
     if (game.mode == MODE_SPLASH) return;
     game.mode = MODE_SPLASH;
-    anim.running = 1;       /* left paused when the game was quit from the pause screen */
+    anim.running = 1; /* left paused when the game was quit from the pause screen */
     if (editorSet) {
         editorSet = NULL;
         editorReturn = 1;
@@ -1053,9 +1177,13 @@ void game_show_splash(void) {
 
 /* ================================================================== pause and events */
 
-int game_is_paused(void) { return game.mode == MODE_GAME && !anim.running; }
+int game_is_paused(void)
+{
+    return game.mode == MODE_GAME && !anim.running;
+}
 
-void game_set_paused(int paused) {
+void game_set_paused(int paused)
+{
     if (game.mode != MODE_GAME) return;
     if (paused != anim.running) return;
     if (paused) {
@@ -1079,19 +1207,22 @@ void game_set_paused(int paused) {
     }
 }
 
-void game_try_editor_level(const LevelSet *set, int level, int players) {
+void game_try_editor_level(const LevelSet *set, int level, int players)
+{
     editorSet = set;
     game.tryLevel = 1;
     start_new_game(level, MODE_GAME, players);
 }
 
-int game_take_editor_return(void) {
+int game_take_editor_return(void)
+{
     int r = editorReturn;
     editorReturn = 0;
     return r;
 }
 
-static void check_mouse_down(float x, float y) {
+static void check_mouse_down(float x, float y)
+{
     switch (game.mode) {
     case MODE_SPLASH: {
         Sprite *b = layer_sprite_at(L(0), (int)x, (int)y, 4);
@@ -1107,7 +1238,8 @@ static void check_mouse_down(float x, float y) {
     }
 }
 
-void game_handle_event(const Event *e) {
+void game_handle_event(const Event *e)
+{
     switch (e->type) {
     case EV_MOUSE:
         check_mouse_down(e->x, e->y);

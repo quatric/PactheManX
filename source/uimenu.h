@@ -5,9 +5,9 @@
 typedef struct {
     const char *title;
     int n, sel;
-    int top;                            /* first row shown, for lists longer than the screen */
+    int top; /* first row shown, for lists longer than the screen */
     const char *(*label)(int i);
-    const char *(*value)(int i);        /* NULL, or NULL for a row: the row is an action */
+    const char *(*value)(int i); /* NULL, or NULL for a row: the row is an action */
     void (*change)(int i, int dir);
     void (*activate)(int i);
     void (*back)(void);

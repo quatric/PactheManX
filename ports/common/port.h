@@ -21,15 +21,15 @@ void port_audio_open(void);
    high scores and level files are kept (created by the port; 0 when there is no storage) */
 const char *port_data_dir(void);
 int port_storage_dir(char *out, int size);
-const char *port_language(void);        /* "en", "de" or "fr" */
-void port_copy_levels(const char *from, const char *to);   /* ports/common/util.c */
+const char *port_language(void);                         /* "en", "de" or "fr" */
+void port_copy_levels(const char *from, const char *to); /* ports/common/util.c */
 
 /* start-up (first thing in main), the end of the program, and a message when it cannot start */
 void port_init(void);
 void port_fatal(const char *message);
 
 /* the system asked to quit (HOME menu, close button) */
-int  port_quit_requested(void);
+int port_quit_requested(void);
 void port_shutdown(void);
 
 #endif

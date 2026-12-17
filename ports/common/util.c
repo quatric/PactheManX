@@ -5,7 +5,8 @@
 #include "port.h"
 
 /* copies the level files of <from>/levels that <to>/levels does not have yet */
-void port_copy_levels(const char *from, const char *to) {
+void port_copy_levels(const char *from, const char *to)
+{
     char src[320], dst[320];
     snprintf(src, sizeof src, "%s/levels", from);
     snprintf(dst, sizeof dst, "%s/levels", to);
@@ -26,7 +27,8 @@ void port_copy_levels(const char *from, const char *to) {
         if (out) {
             char buf[4096];
             size_t n;
-            while ((n = fread(buf, 1, sizeof buf, in)) > 0) fwrite(buf, 1, n, out);
+            while ((n = fread(buf, 1, sizeof buf, in)) > 0)
+                fwrite(buf, 1, n, out);
             fclose(out);
         }
         fclose(in);
