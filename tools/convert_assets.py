@@ -20,6 +20,7 @@ and with --mac, for the Mac build (mac/Makefile)
 
 Nothing from the game is stored in this repository; run this once before `make`.
 """
+
 import os
 import re
 import shutil
@@ -39,6 +40,7 @@ T_TEX, T_SND, T_DATA = 1, 2, 3
 
 
 # ------------------------------------------------------------------------------ images
+
 
 def load_raw(path):
     with open(path, "rb") as f:
@@ -73,9 +75,9 @@ def tile_rgba8(img):
             gb = bytearray()
             for y in range(4):
                 o = (ty + y) * stride + tx * 4
-                row = src[o:o + 16]
+                row = src[o : o + 16]
                 for x in range(4):
-                    r, g, b, a = row[x * 4:x * 4 + 4]
+                    r, g, b, a = row[x * 4 : x * 4 + 4]
                     ar += bytes((a, r))
                     gb += bytes((g, b))
             out += ar + gb
@@ -92,12 +94,13 @@ def tile_rgb565(img):
             for y in range(4):
                 o = (ty + y) * stride + tx * 3
                 for x in range(4):
-                    r, g, b = src[o + x * 3:o + x * 3 + 3]
+                    r, g, b = src[o + x * 3 : o + x * 3 + 3]
                     out += struct.pack(">H", ((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3))
     return bytes(out), pw, ph
 
 
 # ------------------------------------------------------------------------------ pack
+
 
 class Pack:
     """mac: little-endian, pictures as plain RGBA rows, sounds as little-endian samples"""
@@ -144,6 +147,7 @@ class Pack:
 
 # ------------------------------------------------------------------------------ text
 
+
 def read_strings(path):
     raw = open(path, "rb").read()
     for enc in ("utf-16", "utf-8"):
@@ -177,10 +181,11 @@ def app_icon(res):
 
 # ------------------------------------------------------------------------------ main
 
+
 def main():
     args = sys.argv[1:]
     mac = "--mac" in args
-    console = "--console" in args       # Wii U, Switch and 3DS: the Mac's pack and .ogg music
+    console = "--console" in args  # Wii U, Switch and 3DS: the Mac's pack and .ogg music
     args = [a for a in args if a not in ("--mac", "--console")]
     if len(args) < 1:
         print(__doc__)
@@ -194,13 +199,42 @@ def main():
     pack = Pack(mac or console)
 
     opaque = {"title", "ending", "highscore_title"}
-    from_game = ["arrow", "pellet", "barrier", "game_over", "heart", "ready", "pause", "spot",
-                 "help", "the_end", "highscore_title", "extra", "super_pellet", "die_part2", "pop",
-                 "tile", "tile2", "points", "font", "font_small",
-                 "citadel1", "citadel2", "citadel3", "citadel4",
-                 "title", "ending", "buttons",
-                 "player1", "player1_flash", "player2", "player2_flash", "die_part1",
-                 "ghost", "ghost_run"]
+    from_game = [
+        "arrow",
+        "pellet",
+        "barrier",
+        "game_over",
+        "heart",
+        "ready",
+        "pause",
+        "spot",
+        "help",
+        "the_end",
+        "highscore_title",
+        "extra",
+        "super_pellet",
+        "die_part2",
+        "pop",
+        "tile",
+        "tile2",
+        "points",
+        "font",
+        "font_small",
+        "citadel1",
+        "citadel2",
+        "citadel3",
+        "citadel4",
+        "title",
+        "ending",
+        "buttons",
+        "player1",
+        "player1_flash",
+        "player2",
+        "player2_flash",
+        "die_part1",
+        "ghost",
+        "ghost_run",
+    ]
     for name in from_game:
         img = load_raw(os.path.join(spr, name + ".raw"))
         pack.tex(name, img, FMT_RGB565 if name in opaque else FMT_RGBA8)
@@ -214,8 +248,14 @@ def main():
             print("background", f, img.size)
 
     # editor tool icons
-    for f, name in (("erasure", "ed_erasure"), ("pathway", "ed_pathway"), ("pellet", "ed_pellet"),
-                    ("player1", "ed_player1"), ("player2", "ed_player2"), ("citadel_small", "ed_citadel")):
+    for f, name in (
+        ("erasure", "ed_erasure"),
+        ("pathway", "ed_pathway"),
+        ("pellet", "ed_pellet"),
+        ("player1", "ed_player1"),
+        ("player2", "ed_player2"),
+        ("citadel_small", "ed_citadel"),
+    ):
         p = os.path.join(editor, f + ".png")
         if os.path.exists(p):
             pack.tex(name, Image.open(p).convert("RGBA"))
@@ -280,8 +320,27 @@ def main():
         dst = os.path.join(app, "music", base + ".ogg")
         if os.path.exists(dst) and os.path.getmtime(dst) >= os.path.getmtime(os.path.join(mdir, f)):
             continue
-        subprocess.run([ffmpeg, "-loglevel", "error", "-y", "-i", os.path.join(mdir, f), "-vn",
-                        "-ac", "2", "-ar", "32000", "-c:a", "libvorbis", "-q:a", "3", dst], check=True)
+        subprocess.run(
+            [
+                ffmpeg,
+                "-loglevel",
+                "error",
+                "-y",
+                "-i",
+                os.path.join(mdir, f),
+                "-vn",
+                "-ac",
+                "2",
+                "-ar",
+                "32000",
+                "-c:a",
+                "libvorbis",
+                "-q:a",
+                "3",
+                dst,
+            ],
+            check=True,
+        )
         print("music", base)
 
 
@@ -312,8 +371,27 @@ def console_files(res, xlev, pack):
         dst = os.path.join(out, "music", base + ".ogg")
         if os.path.exists(dst) and os.path.getmtime(dst) >= os.path.getmtime(os.path.join(mdir, f)):
             continue
-        subprocess.run([ffmpeg, "-loglevel", "error", "-y", "-i", os.path.join(mdir, f), "-vn",
-                        "-ac", "2", "-ar", "32000", "-c:a", "libvorbis", "-q:a", "3", dst], check=True)
+        subprocess.run(
+            [
+                ffmpeg,
+                "-loglevel",
+                "error",
+                "-y",
+                "-i",
+                os.path.join(mdir, f),
+                "-vn",
+                "-ac",
+                "2",
+                "-ar",
+                "32000",
+                "-c:a",
+                "libvorbis",
+                "-q:a",
+                "3",
+                dst,
+            ],
+            check=True,
+        )
         print("music", base)
 
 
@@ -326,8 +404,12 @@ def mac_files(res, editor, xlev, pack):
     if os.path.exists(xlev):
         shutil.copyfile(xlev, os.path.join(out, "levels", "The X Levels.plist"))
     # the icon of the game, of the editor, and the players' icons of the name panel
-    for src in (os.path.join(res, "pacman.icns"), os.path.join(editor, "ptm.icns"),
-                os.path.join(res, "player1icon.png"), os.path.join(res, "player2icon.png")):
+    for src in (
+        os.path.join(res, "pacman.icns"),
+        os.path.join(editor, "ptm.icns"),
+        os.path.join(res, "player1icon.png"),
+        os.path.join(res, "player2icon.png"),
+    ):
         if os.path.exists(src):
             shutil.copyfile(src, os.path.join(out, os.path.basename(src)))
     mdir = os.path.join(res, "Music")
