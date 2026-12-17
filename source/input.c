@@ -18,20 +18,21 @@ static int anyPressed;
 static u32 prevPadBits[2];
 static u8 join[2];
 
-#define HID_RIGHT 0x4F
-#define HID_LEFT 0x50
-#define HID_DOWN 0x51
-#define HID_UP 0x52
-#define HID_A 0x04
-#define HID_S 0x16
-#define HID_D 0x07
-#define HID_W 0x1A
-#define HID_RETURN 0x28
-#define HID_ESC 0x29
-#define HID_SPACE 0x2C
+#define HID_RIGHT    0x4F
+#define HID_LEFT     0x50
+#define HID_DOWN     0x51
+#define HID_UP       0x52
+#define HID_A        0x04
+#define HID_S        0x16
+#define HID_D        0x07
+#define HID_W        0x1A
+#define HID_RETURN   0x28
+#define HID_ESC      0x29
+#define HID_SPACE    0x2C
 #define HID_KP_ENTER 0x58
 
-void in_init(void) {
+void in_init(void)
+{
     INPUT_Init();
     INPUT_SetScreenSize(640, 480);
     INPUT_SetCursorMode(INPUT_CURSOR_IR | INPUT_CURSOR_MOUSE);
@@ -40,14 +41,16 @@ void in_init(void) {
 /* direction bits (1 left, 2 right, 4 up, 8 down) and extra bits from one controller channel */
 enum { X_JOIN = 16, X_PAUSE = 32, X_CANCEL = 64 };
 
-static u32 stick_dir(float x, float y, float mag) {
+static u32 stick_dir(float x, float y, float mag)
+{
     if (mag < 0.45f) return 0;
     /* the stronger axis wins, so a diagonal does not press two directions */
     if (fabsf(x) > fabsf(y)) return x < 0 ? 1 : 2;
     return y > 0 ? 4 : 8;
 }
 
-static u32 channel_bits(int chan) {
+static u32 channel_bits(int chan)
+{
     u32 bits = 0;
     u32 type;
     if (WPAD_Probe(chan, &type) == WPAD_ERR_NONE) {
@@ -101,7 +104,8 @@ static u32 channel_bits(int chan) {
     return bits;
 }
 
-void in_update(void) {
+void in_update(void)
+{
     INPUT_Update();
     memcpy(prev, held, sizeof held);
     memset(held, 0, sizeof held);
@@ -152,8 +156,10 @@ void in_update(void) {
     if (bt & WPAD_BUTTON_2) m |= MB_2;
     float sx, sy;
     if (INPUT_Stick(INPUT_STICK_LEFT, &sx, &sy, NULL) > 0.6f) {
-        if (fabsf(sx) > fabsf(sy)) m |= sx < 0 ? MB_LEFT : MB_RIGHT;
-        else m |= sy > 0 ? MB_UP : MB_DOWN;
+        if (fabsf(sx) > fabsf(sy))
+            m |= sx < 0 ? MB_LEFT : MB_RIGHT;
+        else
+            m |= sy > 0 ? MB_UP : MB_DOWN;
     }
     if (INPUT_MouseButtonsHeld() & INPUT_MOUSE_LEFT) m |= MB_CLICK;
     float px, py;
@@ -170,20 +176,40 @@ void in_update(void) {
     }
 }
 
-int in_key(int key) { return held[key]; }
+int in_key(int key)
+{
+    return held[key];
+}
 
-int in_join(int player) {
+int in_join(int player)
+{
     if (INPUT_KeyHeld(HID_RETURN) || INPUT_KeyHeld(HID_KP_ENTER)) return 1;
     return player >= 1 && player <= 2 && join[player - 1];
 }
-int in_key_pressed(int key) { return held[key] && !prev[key]; }
-int in_any_pressed(void) { return anyPressed || (menuPressed & ~MB_CLICK); }
+int in_key_pressed(int key)
+{
+    return held[key] && !prev[key];
+}
+int in_any_pressed(void)
+{
+    return anyPressed || (menuPressed & ~MB_CLICK);
+}
 
-u32 in_menu_held(void) { return menuHeld; }
-u32 in_menu_pressed(void) { return menuPressed; }
-u32 in_menu_repeat(void) { return menuRepeat; }
+u32 in_menu_held(void)
+{
+    return menuHeld;
+}
+u32 in_menu_pressed(void)
+{
+    return menuPressed;
+}
+u32 in_menu_repeat(void)
+{
+    return menuRepeat;
+}
 
-int in_pointer(float *x, float *y) {
+int in_pointer(float *x, float *y)
+{
     if (!INPUT_CursorActive()) return 0;
     int ix, iy;
     INPUT_CursorPosition(&ix, &iy);
@@ -192,36 +218,53 @@ int in_pointer(float *x, float *y) {
     return 1;
 }
 
-int in_click(void) {
+int in_click(void)
+{
     if (INPUT_MouseButtonsPressed() & INPUT_MOUSE_LEFT) return 1;
     float x, y;
     return (INPUT_PadsDown() & WPAD_BUTTON_A) && INPUT_Pointer(&x, &y);
 }
 
-int in_click_held(void) {
+int in_click_held(void)
+{
     if (INPUT_MouseButtonsHeld() & INPUT_MOUSE_LEFT) return 1;
     float x, y;
     return (INPUT_PadsHeld() & WPAD_BUTTON_A) && INPUT_Pointer(&x, &y);
 }
 
-int in_right_click(void) {
+int in_right_click(void)
+{
     if (INPUT_MouseButtonsPressed() & INPUT_MOUSE_RIGHT) return 1;
     float x, y;
     return (INPUT_PadsDown() & WPAD_BUTTON_B) && INPUT_Pointer(&x, &y);
 }
 
-int in_shift(void) {
+int in_shift(void)
+{
     if (INPUT_KeyModifiers() & INPUT_MOD_SHIFT) return 1;
     return (INPUT_PadsHeld() & (WPAD_BUTTON_B | INPUT_BUTTON_Z)) != 0;
 }
 
-int in_text(char *ch) {
+int in_text(char *ch)
+{
     input_key_event ev;
     while (INPUT_KeyPop(&ev)) {
-        if (ev.code == 0x2A) { *ch = '\b'; return 1; }
-        if (ev.code == HID_RETURN || ev.code == HID_KP_ENTER) { *ch = '\n'; return 1; }
-        if (ev.code == HID_ESC) { *ch = 27; return 1; }
-        if (ev.ch >= 32 && ev.ch < 127) { *ch = ev.ch; return 1; }
+        if (ev.code == 0x2A) {
+            *ch = '\b';
+            return 1;
+        }
+        if (ev.code == HID_RETURN || ev.code == HID_KP_ENTER) {
+            *ch = '\n';
+            return 1;
+        }
+        if (ev.code == HID_ESC) {
+            *ch = 27;
+            return 1;
+        }
+        if (ev.ch >= 32 && ev.ch < 127) {
+            *ch = ev.ch;
+            return 1;
+        }
     }
     return 0;
 }

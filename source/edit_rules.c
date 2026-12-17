@@ -5,45 +5,64 @@
 #include <string.h>
 #include "edit_rules.h"
 
-static int bits_of(char letter) {
+static int bits_of(char letter)
+{
     int t = letter - 'A';
     return (t >= 0 && t <= 15) ? t : 0;
 }
 
-static char letter_for(int top, int bottom, int left, int right) {
+static char letter_for(int top, int bottom, int left, int right)
+{
     return 'A' + (left ? 1 : 0) + (right ? 2 : 0) + (top ? 4 : 0) + (bottom ? 8 : 0);
 }
 
-static char tile(const Level *l, int c, int r) {
+static char tile(const Level *l, int c, int r)
+{
     if (c < 0 || c >= LV_W || r < 0 || r >= LV_H) return 'A';
     return l->tiles[r][c];
 }
 
-static int top_open(const Level *l, int c, int r) { return (bits_of(tile(l, c, r)) & 4) != 0; }
-static int bottom_open(const Level *l, int c, int r) { return (bits_of(tile(l, c, r)) & 8) != 0; }
-static int left_open(const Level *l, int c, int r) { return (bits_of(tile(l, c, r)) & 1) != 0; }
-static int right_open(const Level *l, int c, int r) { return (bits_of(tile(l, c, r)) & 2) != 0; }
+static int top_open(const Level *l, int c, int r)
+{
+    return (bits_of(tile(l, c, r)) & 4) != 0;
+}
+static int bottom_open(const Level *l, int c, int r)
+{
+    return (bits_of(tile(l, c, r)) & 8) != 0;
+}
+static int left_open(const Level *l, int c, int r)
+{
+    return (bits_of(tile(l, c, r)) & 1) != 0;
+}
+static int right_open(const Level *l, int c, int r)
+{
+    return (bits_of(tile(l, c, r)) & 2) != 0;
+}
 
-static void put(Level *l, int c, int r, char t) {
+static void put(Level *l, int c, int r, char t)
+{
     if (c < 0 || c >= LV_W || r < 0 || r >= LV_H) return;
     l->tiles[r][c] = t;
 }
 
 /* setTileAtColumn:row:toLetter: the citadel cannot be painted over */
-static void set_tile(Level *l, int c, int r, char t) {
+static void set_tile(Level *l, int c, int r, char t)
+{
     char o = tile(l, c, r);
     if (o == 'Q' || o == 'R') return;
     put(l, c, r, t);
 }
 
 /* validateNextColumn:row: a path may not lead into the citadel */
-static int validate(const Level *l, int c, int r, int mod) {
+static int validate(const Level *l, int c, int r, int mod)
+{
     if (mod) return 1;
     if (c < 0 || c >= LV_W || r < 0 || r >= LV_H) return 1;
     return tile(l, c, r) != 'Q';
 }
 
-int ed_can_place(const Level *l, int c, int r, int mod) {
+int ed_can_place(const Level *l, int c, int r, int mod)
+{
     if (mod) return 1;
     char t = tile(l, c, r);
     return !(t == 'A' || t == 'Q' || t == 'R' || t == 'S');
@@ -51,12 +70,13 @@ int ed_can_place(const Level *l, int c, int r, int mod) {
 
 /* ================================================================== updatePaths:erasing: */
 
-#define TOP(c, r) top_open(l, c, r)
+#define TOP(c, r)    top_open(l, c, r)
 #define BOTTOM(c, r) bottom_open(l, c, r)
-#define LEFT(c, r) left_open(l, c, r)
-#define RIGHT(c, r) right_open(l, c, r)
+#define LEFT(c, r)   left_open(l, c, r)
+#define RIGHT(c, r)  right_open(l, c, r)
 
-void ed_update_paths(Level *l, const EdDrag *d, int erasing, int mod) {
+void ed_update_paths(Level *l, const EdDrag *d, int erasing, int mod)
+{
     int minC = d->startCol < d->endCol ? d->startCol : d->endCol;
     int maxC = d->startCol < d->endCol ? d->endCol : d->startCol;
     int minR = d->startRow < d->endRow ? d->startRow : d->endRow;
@@ -75,8 +95,7 @@ void ed_update_paths(Level *l, const EdDrag *d, int erasing, int mod) {
                 }
             }
             set_tile(l, c, r, 'A');
-            if ((T & 1) && c > 0)
-                set_tile(l, c - 1, r, letter_for(TOP(c - 1, r), BOTTOM(c - 1, r), LEFT(c - 1, r), 0));
+            if ((T & 1) && c > 0) set_tile(l, c - 1, r, letter_for(TOP(c - 1, r), BOTTOM(c - 1, r), LEFT(c - 1, r), 0));
             if ((T & 2) && c <= 11)
                 set_tile(l, c + 1, r, letter_for(TOP(c + 1, r), BOTTOM(c + 1, r), 0, RIGHT(c + 1, r)));
             /* the original tests the first row of the range here, not r */
@@ -115,8 +134,7 @@ void ed_update_paths(Level *l, const EdDrag *d, int erasing, int mod) {
                 set_tile(l, c - 1, r, letter_for(TOP(c - 1, r), BOTTOM(c - 1, r), LEFT(c - 1, r), 0));
             if ((T & 2) && minC <= 11)
                 set_tile(l, c + 1, r, letter_for(TOP(c + 1, r), BOTTOM(c + 1, r), 0, RIGHT(c + 1, r)));
-            if ((T & 4) && r > 0)
-                set_tile(l, c, r - 1, letter_for(TOP(c, r - 1), 0, LEFT(c, r - 1), RIGHT(c, r - 1)));
+            if ((T & 4) && r > 0) set_tile(l, c, r - 1, letter_for(TOP(c, r - 1), 0, LEFT(c, r - 1), RIGHT(c, r - 1)));
             if ((T & 8) && r <= 8)
                 set_tile(l, c, r + 1, letter_for(0, BOTTOM(c, r + 1), LEFT(c, r + 1), RIGHT(c, r + 1)));
         }
@@ -139,13 +157,15 @@ void ed_update_paths(Level *l, const EdDrag *d, int erasing, int mod) {
 
 /* ================================================================== items */
 
-int ed_is_super_pellet(const Level *l, int c, int r) {
+int ed_is_super_pellet(const Level *l, int c, int r)
+{
     for (int i = 0; i < l->nsp; i++)
         if (l->sp[i][0] == c && l->sp[i][1] == r) return 1;
     return 0;
 }
 
-int ed_toggle_pellet(Level *l, int c, int r, int mod) {
+int ed_toggle_pellet(Level *l, int c, int r, int mod)
+{
     for (int i = 0; i < l->nsp; i++)
         if (l->sp[i][0] == c && l->sp[i][1] == r) {
             memmove(&l->sp[i], &l->sp[i + 1], sizeof l->sp[0] * (l->nsp - i - 1));
@@ -163,15 +183,22 @@ int ed_toggle_pellet(Level *l, int c, int r, int mod) {
     return 1;
 }
 
-int ed_set_player(Level *l, int nr, int c, int r, int mod) {
+int ed_set_player(Level *l, int nr, int c, int r, int mod)
+{
     if (!ed_can_place(l, c, r, mod)) return 0;
-    if (nr == 1) { l->p1x = c; l->p1y = r; }
-    else { l->p2x = c; l->p2y = r; }
+    if (nr == 1) {
+        l->p1x = c;
+        l->p1y = r;
+    } else {
+        l->p2x = c;
+        l->p2y = r;
+    }
     return 1;
 }
 
 /* the cell of the citadel entry R, as the game finds it (the last row with an R) */
-int ed_find_citadel(const Level *l, int *cc, int *rr) {
+int ed_find_citadel(const Level *l, int *cc, int *rr)
+{
     int found = 0;
     for (int r = 0; r < LV_H; r++)
         for (int c = 0; c < LV_W; c++)
@@ -184,7 +211,8 @@ int ed_find_citadel(const Level *l, int *cc, int *rr) {
     return found;
 }
 
-void ed_move_citadel(Level *l, int cc, int rr) {
+void ed_move_citadel(Level *l, int cc, int rr)
+{
     if (cc < 0) cc = 0;
     if (cc > 10) cc = 10;
     if (rr < 1) rr = 1;
@@ -217,7 +245,8 @@ void ed_move_citadel(Level *l, int cc, int rr) {
 
 /* ================================================================== geometry */
 
-int ed_cell_at(float px, float py, int *c, int *r) {
+int ed_cell_at(float px, float py, int *c, int *r)
+{
     int cc = (int)((px - ED_VX) / ED_CELL), rr = (int)((py - ED_VY) / ED_CELL);
     int inside = px >= ED_VX && px < ED_VX + LV_W * ED_CELL && py >= ED_VY && py < ED_VY + LV_H * ED_CELL;
     if (cc < 0) cc = 0;
@@ -230,7 +259,8 @@ int ed_cell_at(float px, float py, int *c, int *r) {
 }
 
 /* mouseUp: with the citadel tool: the citadel is centred on the point */
-void ed_citadel_cell(float px, float py, int *cc, int *rr) {
+void ed_citadel_cell(float px, float py, int *cc, int *rr)
+{
     float x = px - ED_VX - ED_CELL, y = (py - ED_VY) - ED_CELL / 2;
     if (x < 0) x = 0;
     if (x > 439) x = 439;
@@ -243,7 +273,8 @@ void ed_citadel_cell(float px, float py, int *cc, int *rr) {
     if (*rr > 8) *rr = 8;
 }
 
-void ed_blank_level(Level *l) {
+void ed_blank_level(Level *l)
+{
     for (int r = 0; r < LV_H; r++) {
         memset(l->tiles[r], 'A', LV_W);
         l->tiles[r][LV_W] = 0;

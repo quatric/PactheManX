@@ -13,19 +13,30 @@
 #include "port.h"
 
 static const char *sndNames[SND_COUNT] = {
-    "snd/eat_ghost", "snd/eat_pelletB", "snd/eat_pelletB2", "snd/eat_pelletF", "snd/eat_pelletF2",
-    "snd/eat_superpellet", "snd/extra_appear", "snd/extra_eaten", "snd/extra_life", "snd/gameover",
-    "snd/ghost_starts", "snd/level_clear", "snd/player_die", "snd/pop", "snd/running_home", "snd/scared",
+    "snd/eat_ghost",       "snd/eat_pelletB",  "snd/eat_pelletB2", "snd/eat_pelletF", "snd/eat_pelletF2",
+    "snd/eat_superpellet", "snd/extra_appear", "snd/extra_eaten",  "snd/extra_life",  "snd/gameover",
+    "snd/ghost_starts",    "snd/level_clear",  "snd/player_die",   "snd/pop",         "snd/running_home",
+    "snd/scared",
 };
 static const char *musNames[MUS_COUNT] = {
     "Pacland", "PacManiac", "PacDreamer", "Loopback", "PacTitle", "Ending",
 };
 
-typedef struct { const s16 *data; int n; int rate; } Sample;
+typedef struct {
+    const s16 *data;
+    int n;
+    int rate;
+} Sample;
 static Sample samples[SND_COUNT];
 
 #define NUM_VOICES 16
-typedef struct { int id; const s16 *data; int n; unsigned pos, step; int loop; } Voice;
+typedef struct {
+    int id;
+    const s16 *data;
+    int n;
+    unsigned pos, step;
+    int loop;
+} Voice;
 static Voice voices[NUM_VOICES];
 static float sndVolume = 0.7f, musVolume = 0.3f;
 
@@ -33,7 +44,8 @@ static char musicDir[256];
 static stb_vorbis *vf;
 static int vfChannels, track = -1, want, ended, loopTrack;
 
-void audio_init(const char *dir) {
+void audio_init(const char *dir)
+{
     strncpy(musicDir, dir, sizeof musicDir - 1);
     for (int i = 0; i < SND_COUNT; i++) {
         const PackEntry *e = pack_find(sndNames[i]);
@@ -42,7 +54,8 @@ void audio_init(const char *dir) {
         samples[i].n = (int)(e->size / 2);
         samples[i].rate = e->rate;
     }
-    for (int i = 0; i < NUM_VOICES; i++) voices[i].id = -1;
+    for (int i = 0; i < NUM_VOICES; i++)
+        voices[i].id = -1;
     port_audio_open();
 }
 
@@ -50,12 +63,16 @@ void audio_update(void) {}
 
 /* ------------------------------------------------------------------ effects */
 
-static void play(int id, int loop) {
+static void play(int id, int loop)
+{
     if (id < 0 || id >= SND_COUNT || !samples[id].data) return;
     port_audio_lock();
     int v = -1;
     for (int i = 0; i < NUM_VOICES; i++)
-        if (voices[i].id < 0) { v = i; break; }
+        if (voices[i].id < 0) {
+            v = i;
+            break;
+        }
     if (v < 0) v = 0;
     voices[v].id = id;
     voices[v].data = samples[id].data;
@@ -66,23 +83,33 @@ static void play(int id, int loop) {
     port_audio_unlock();
 }
 
-void snd_play(int id) { play(id, 0); }
-void snd_play_loop(int id) { play(id, 1); }
+void snd_play(int id)
+{
+    play(id, 0);
+}
+void snd_play_loop(int id)
+{
+    play(id, 1);
+}
 
-void snd_stop(int id) {
+void snd_stop(int id)
+{
     port_audio_lock();
     for (int i = 0; i < NUM_VOICES; i++)
         if (voices[i].id == id) voices[i].id = -1;
     port_audio_unlock();
 }
 
-void snd_stop_all(void) {
+void snd_stop_all(void)
+{
     port_audio_lock();
-    for (int i = 0; i < NUM_VOICES; i++) voices[i].id = -1;
+    for (int i = 0; i < NUM_VOICES; i++)
+        voices[i].id = -1;
     port_audio_unlock();
 }
 
-int snd_is_playing(int id) {
+int snd_is_playing(int id)
+{
     int r = 0;
     port_audio_lock();
     for (int i = 0; i < NUM_VOICES; i++)
@@ -91,26 +118,38 @@ int snd_is_playing(int id) {
     return r;
 }
 
-void snd_set_volume(float v) { sndVolume = v; }
+void snd_set_volume(float v)
+{
+    sndVolume = v;
+}
 
 /* ------------------------------------------------------------------ music */
 
-static void close_track(void) {
-    if (vf) { stb_vorbis_close(vf); vf = NULL; }
+static void close_track(void)
+{
+    if (vf) {
+        stb_vorbis_close(vf);
+        vf = NULL;
+    }
 }
 
-static int open_track(int t) {
+static int open_track(int t)
+{
     char path[320];
     snprintf(path, sizeof path, "%s/%s.ogg", musicDir, musNames[t]);
     int err = 0;
     vf = stb_vorbis_open_filename(path, &err, NULL);
     if (!vf) return 0;
     vfChannels = stb_vorbis_get_info(vf).channels;
-    if (vfChannels < 1 || vfChannels > 2) { close_track(); return 0; }
+    if (vfChannels < 1 || vfChannels > 2) {
+        close_track();
+        return 0;
+    }
     return 1;
 }
 
-void mus_play(int t, int loop) {
+void mus_play(int t, int loop)
+{
     if (t < 0 || t >= MUS_COUNT) return;
     port_audio_lock();
     close_track();
@@ -121,33 +160,46 @@ void mus_play(int t, int loop) {
     port_audio_unlock();
 }
 
-void mus_stop(void) {
+void mus_stop(void)
+{
     port_audio_lock();
-    want = 0;          /* the decoder keeps its place for mus_resume */
+    want = 0; /* the decoder keeps its place for mus_resume */
     port_audio_unlock();
 }
 
-void mus_resume(void) {
+void mus_resume(void)
+{
     port_audio_lock();
     if (track >= 0 && !ended) want = 1;
     port_audio_unlock();
 }
 
-int mus_is_playing(void) {
+int mus_is_playing(void)
+{
     port_audio_lock();
     int r = want && !ended;
     port_audio_unlock();
     return r;
 }
 
-int mus_current(void) { return track; }
-void mus_set_volume(float v) { musVolume = v; }
+int mus_current(void)
+{
+    return track;
+}
+void mus_set_volume(float v)
+{
+    musVolume = v;
+}
 
 /* ------------------------------------------------------------------ the mixer */
 
-static inline int clip(int v) { return v > 32767 ? 32767 : v < -32768 ? -32768 : v; }
+static inline int clip(int v)
+{
+    return v > 32767 ? 32767 : v < -32768 ? -32768 : v;
+}
 
-void audio_mix(s16 *out, int frames) {
+void audio_mix(s16 *out, int frames)
+{
     static int acc[2048 * 2];
     while (frames > 0) {
         int n = frames > 2048 ? 2048 : frames;
@@ -181,8 +233,13 @@ void audio_mix(s16 *out, int frames) {
             for (int i = 0; i < n; i++) {
                 unsigned idx = s->pos >> 16;
                 if (idx >= (unsigned)s->n) {
-                    if (s->loop) { s->pos -= (unsigned)s->n << 16; idx = s->pos >> 16; }
-                    else { s->id = -1; break; }
+                    if (s->loop) {
+                        s->pos -= (unsigned)s->n << 16;
+                        idx = s->pos >> 16;
+                    } else {
+                        s->id = -1;
+                        break;
+                    }
                 }
                 int a = s->data[idx], b = idx + 1 < (unsigned)s->n ? s->data[idx + 1] : a;
                 int f = (s->pos >> 8) & 255;
@@ -193,7 +250,8 @@ void audio_mix(s16 *out, int frames) {
                 s->pos += s->step;
             }
         }
-        for (int i = 0; i < n * 2; i++) out[i] = (s16)clip(acc[i]);
+        for (int i = 0; i < n * 2; i++)
+            out[i] = (s16)clip(acc[i]);
         out += n * 2;
         frames -= n;
     }
