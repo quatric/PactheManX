@@ -40,12 +40,16 @@ typedef nxupdate_popup Popup;
 #elif !defined(PACX_PORT)
 #include <wiiupdate.h>
 typedef wiiupdate_popup Popup;
-#define A_BIT   0x0008 /* WPAD_BUTTON_A / _B */
-#define B_BIT   0x0004
-#define START() (WIIUPDATE_SetAppPath(argv0), WIIUPDATE_Start(OWNER, REPO, APP_VERSION))
-#define POPUP   WIIUPDATE_Popup
-#define P_OPEN  WIIUPDATE_POPUP_OPEN
-#define P_EXIT  WIIUPDATE_POPUP_EXIT
+#define A_BIT     0x0008 /* WPAD_BUTTON_A / _B */
+#define B_BIT     0x0004
+/* Crash reports go here, only if the user presses A after a crash */
+#define CRASH_DSN "https://4af8d0f82b0178ec8750b82e8f4f994e@o107347.ingest.us.sentry.io/4512624664444928"
+#define START()                                                                                                        \
+    (WIIUPDATE_SetAppPath(argv0), WIIUPDATE_CrashInit("PactheManX", APP_VERSION, CRASH_DSN, NULL),                     \
+     WIIUPDATE_Start(OWNER, REPO, APP_VERSION))
+#define POPUP  WIIUPDATE_Popup
+#define P_OPEN WIIUPDATE_POPUP_OPEN
+#define P_EXIT WIIUPDATE_POPUP_EXIT
 #else
 #define NO_UPDATER /* the desktop (SDL) builds update through their own package */
 #endif
