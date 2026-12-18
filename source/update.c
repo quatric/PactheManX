@@ -10,24 +10,31 @@
 #define OWNER       "quatric"
 #define REPO        "PactheManX"
 
+/* Crash reports go here, only if the user presses A after a crash */
+#define CRASH_DSN   "https://4af8d0f82b0178ec8750b82e8f4f994e@o107347.ingest.us.sentry.io/4512624664444928"
+
 #if defined(PACX_PORT) && defined(PACX_3DS)
 #include <3dsupdate.h>
 typedef ctrupdate_popup Popup;
-#define A_BIT   1 /* KEY_A / KEY_B */
-#define B_BIT   2
-#define START() (CTRUPDATE_SetAppPath(argv0), CTRUPDATE_Start(OWNER, REPO, APP_VERSION))
-#define POPUP   CTRUPDATE_Popup
-#define P_OPEN  CTRUPDATE_POPUP_OPEN
-#define P_EXIT  CTRUPDATE_POPUP_EXIT
+#define A_BIT 1 /* KEY_A / KEY_B */
+#define B_BIT 2
+#define START()                                                                                                        \
+    (CTRUPDATE_SetAppPath(argv0), CTRUPDATE_CrashInit("PactheManX", APP_VERSION, CRASH_DSN, NULL),                     \
+     CTRUPDATE_Start(OWNER, REPO, APP_VERSION))
+#define POPUP  CTRUPDATE_Popup
+#define P_OPEN CTRUPDATE_POPUP_OPEN
+#define P_EXIT CTRUPDATE_POPUP_EXIT
 #elif defined(PACX_PORT) && defined(__WIIU__)
 #include <wiiuupdate.h>
 typedef wiiuupdate_popup Popup;
-#define A_BIT   0x8000 /* VPAD_BUTTON_A / _B */
-#define B_BIT   0x4000
-#define START() (WIIUUPDATE_SetAppPath(argv0), WIIUUPDATE_Start(OWNER, REPO, APP_VERSION))
-#define POPUP   WIIUUPDATE_Popup
-#define P_OPEN  WIIUUPDATE_POPUP_OPEN
-#define P_EXIT  WIIUUPDATE_POPUP_EXIT
+#define A_BIT 0x8000 /* VPAD_BUTTON_A / _B */
+#define B_BIT 0x4000
+#define START()                                                                                                        \
+    (WIIUUPDATE_SetAppPath(argv0), WIIUUPDATE_CrashInit("PactheManX", APP_VERSION, CRASH_DSN, NULL),                   \
+     WIIUUPDATE_Start(OWNER, REPO, APP_VERSION))
+#define POPUP  WIIUUPDATE_Popup
+#define P_OPEN WIIUUPDATE_POPUP_OPEN
+#define P_EXIT WIIUUPDATE_POPUP_EXIT
 #elif defined(PACX_PORT) && defined(__SWITCH__)
 #include <nxupdate.h>
 typedef nxupdate_popup Popup;
@@ -40,10 +47,8 @@ typedef nxupdate_popup Popup;
 #elif !defined(PACX_PORT)
 #include <wiiupdate.h>
 typedef wiiupdate_popup Popup;
-#define A_BIT     0x0008 /* WPAD_BUTTON_A / _B */
-#define B_BIT     0x0004
-/* Crash reports go here, only if the user presses A after a crash */
-#define CRASH_DSN "https://4af8d0f82b0178ec8750b82e8f4f994e@o107347.ingest.us.sentry.io/4512624664444928"
+#define A_BIT 0x0008 /* WPAD_BUTTON_A / _B */
+#define B_BIT 0x0004
 #define START()                                                                                                        \
     (WIIUPDATE_SetAppPath(argv0), WIIUPDATE_CrashInit("PactheManX", APP_VERSION, CRASH_DSN, NULL),                     \
      WIIUPDATE_Start(OWNER, REPO, APP_VERSION))
