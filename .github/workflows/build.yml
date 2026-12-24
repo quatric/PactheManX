@@ -18,8 +18,8 @@ jobs:
           submodules: recursive
       - name: Libraries
         run: |
-          dkp-pacman -Sy --noconfirm --needed wii-dev wiiu-dev wiiu-sdl2 \
-            ppc-libvorbisidec ppc-libogg ppc-libpng ppc-zlib
+          for i in 1 2 3 4 5; do dkp-pacman -Sy --noconfirm --needed wii-dev wiiu-dev wiiu-sdl2 \
+            ppc-libvorbisidec ppc-libogg ppc-libpng ppc-zlib && break; sleep 30; done
           apt-get update && apt-get install -y python3-pil
       - run: python3 tools/stub_data.py
       - run: make -j4 NO_DOLXZ=1
@@ -41,7 +41,7 @@ jobs:
           submodules: recursive
       - name: Libraries
         run: |
-          dkp-pacman -Sy --noconfirm --needed switch-dev switch-sdl2
+          for i in 1 2 3 4 5; do dkp-pacman -Sy --noconfirm --needed switch-dev switch-sdl2 && break; sleep 30; done
           apt-get update && apt-get install -y python3-pil
       - run: python3 tools/stub_data.py
       - run: make -C ports/switch -j4
@@ -54,10 +54,9 @@ jobs:
       - uses: actions/checkout@v4
         with:
           submodules: recursive
-      - name: Libraries
-        run: |
-          dkp-pacman -Sy --noconfirm --needed nds-dev 3ds-dev
-          apt-get update && apt-get install -y python3-pil
+      # the image already has nds-dev and 3ds-dev; devkitPro's package server often
+      # refuses CI runners, so nothing is fetched from it here
+      - run: apt-get update && apt-get install -y python3-pil
       - run: python3 tools/stub_data.py
       - run: make -C ports/ctr -j4
       - run: make -C ports/nds -j4
