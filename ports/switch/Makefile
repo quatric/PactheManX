@@ -31,7 +31,7 @@ SRC_GAME	:=	actors engine game levels plist pack settings editor edit_rules ui u
 SRC_PORT	:=	$(ROOT)/ports/sdl/port_sdl.c $(ROOT)/ports/common/audio_soft.c
 
 ARCH		:=	-march=armv8-a+crc+crypto -mtune=cortex-a57 -mtp=soft -fPIE
-CFLAGS		:=	-g -O2 -Wall -ffp-contract=off -ffunction-sections $(ARCH) -D__SWITCH__ \
+CFLAGS		:=	-g -O2 -Wall -ffp-contract=off -ffunction-sections $(ARCH) -D__SWITCH__ $(EXTRA) \
 				-DPACX_PORT -DPACX_SDL -I$(ROOT)/source -I$(ROOT)/ports/common \
 				-I$(ROOT)/libswitchinput/include -I$(ROOT)/libswitchupdate/include -I$(PORTLIBS)/include -I$(PORTLIBS)/include/SDL2 -isystem $(LIBNX)/include
 LDFLAGS		:=	-specs=$(LIBNX)/switch.specs -g $(ARCH) -Wl,-Map,$(BUILD)/$(TARGET).map \

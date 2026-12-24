@@ -33,7 +33,7 @@ include $(WUT)/share/wut_rules
 SRC_GAME	:=	actors engine game levels plist pack settings editor edit_rules ui update main
 
 # -ffp-contract=off keeps a*b+c as two roundings, like the original x86 build
-CFLAGS		:=	-g -O2 -Wall -ffp-contract=off -ffunction-sections $(MACHDEP) -D__WIIU__ -D__WUT__ \
+CFLAGS		:=	-g -O2 -Wall -ffp-contract=off -ffunction-sections $(MACHDEP) -D__WIIU__ -D__WUT__ $(EXTRA) \
 				-DPACX_PORT -DPACX_SDL -I$(ROOT)/source -I$(ROOT)/ports/common \
 				-I$(ROOT)/libwiiuinput/include -I$(ROOT)/libwiiuupdate/include -I$(WIIUPORT)/include -I$(WIIUPORT)/include/SDL2 -I$(WUT)/include -I$(DEVKITPRO)/portlibs/ppc/include
 LDFLAGS		:=	-g $(RPXSPECS) $(MACHDEP) -Wl,-Map,$(BUILD)/$(TARGET).map \
