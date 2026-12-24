@@ -1,0 +1,122 @@
+name: Build
+
+on:
+  push:
+  pull_request:
+
+# The game's own data is not in this repository. The jobs that need it to link or package
+# use placeholders (tools/stub_data.py): they check that every port builds. Only the
+# programs that read the data from the SD card or a folder beside them are uploaded.
+jobs:
+  wii:
+    name: Wii
+    runs-on: ubuntu-latest
+    container: ghcr.io/extremscorner/libogc2:latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Libraries
+        run: |
+          for i in 1 2 3 4 5; do dkp-pacman -Sy --noconfirm --needed ppc-libvorbisidec ppc-libogg \
+            ppc-libpng ppc-zlib && break; sleep 30; done
+          apt-get update && apt-get install -y make python3-pil
+      - run: python3 tools/stub_data.py
+      - run: make -j4 NO_DOLXZ=1
+
+  wiiu:
+    name: Wii U
+    runs-on: ubuntu-latest
+    container: devkitpro/devkitppc:latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Libraries
+        run: |
+          for i in 1 2 3 4 5; do dkp-pacman -Sy --noconfirm --needed wiiu-dev wiiu-sdl2 \
+            ppc-libvorbisidec ppc-libogg ppc-libpng ppc-zlib && break; sleep 30; done
+          apt-get update && apt-get install -y python3-pil
+      - run: python3 tools/stub_data.py
+      - run: make -C ports/wiiu -j4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pacx-wiiu
+          path: |
+            pacx-wiiu.wuhb
+            pacx-wiiu.rpx
+
+  switch:
+    name: Switch
+    runs-on: ubuntu-latest
+    container: devkitpro/devkita64:latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Libraries
+        run: |
+          for i in 1 2 3 4 5; do dkp-pacman -Sy --noconfirm --needed switch-dev switch-sdl2 && break; sleep 30; done
+          apt-get update && apt-get install -y python3-pil
+      - run: python3 tools/stub_data.py
+      - run: make -C ports/switch -j4
+
+  ds-3ds:
+    name: DS and 3DS
+    runs-on: ubuntu-latest
+    container: devkitpro/devkitarm:latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      # the image already has nds-dev and 3ds-dev; devkitPro's package server often
+      # refuses CI runners, so nothing is fetched from it here
+      - run: apt-get update && apt-get install -y python3-pil
+      - run: python3 tools/stub_data.py
+      - run: make -C ports/ctr -j4
+      - run: make -C ports/nds -j4
+
+  linux:
+    name: Linux
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y libsdl2-dev
+      - run: make -C ports/sdl
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pacx-linux
+          path: build-sdl/pacx-sdl
+
+  windows:
+    name: Windows
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: true
+          install: make mingw-w64-x86_64-gcc mingw-w64-x86_64-SDL2
+      - run: make -C ports/sdl
+      - name: Collect the program and its DLLs
+        run: |
+          mkdir out
+          cp build-sdl/pacx-sdl.exe out/
+          ldd out/pacx-sdl.exe | awk '/mingw64/ {print $3}' | xargs -I{} cp {} out/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pacx-windows
+          path: out
+
+  mac:
+    name: Mac
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m venv /tmp/venv && /tmp/venv/bin/pip install pillow
+      - run: /tmp/venv/bin/python tools/stub_data.py
+      - run: make -C mac

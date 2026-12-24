@@ -98,8 +98,11 @@ void port_fatal(const char *message)
     exit(1);
 }
 
+void audio_soft_close(void);
+
 void port_shutdown(void)
 {
+    audio_soft_close();
     if (renderer) SDL_DestroyRenderer(renderer);
     if (window) SDL_DestroyWindow(window);
 #ifdef USE_LIBINPUT

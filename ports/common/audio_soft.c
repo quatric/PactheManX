@@ -160,6 +160,18 @@ void mus_play(int t, int loop)
     port_audio_unlock();
 }
 
+/* the decoder holds its file open: close it before the data's device is unmounted */
+void audio_soft_close(void)
+{
+    port_audio_lock();
+    want = 0;
+    if (vf) {
+        stb_vorbis_close(vf);
+        vf = NULL;
+    }
+    port_audio_unlock();
+}
+
 void mus_stop(void)
 {
     port_audio_lock();

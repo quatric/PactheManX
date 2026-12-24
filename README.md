@@ -1,8 +1,8 @@
-# Pac the Man X for the Wii, Wii U, Switch, 3DS, Mac, Linux and Windows
+# Pac the Man X for the Wii, Wii U, Switch, 3DS, DS, Mac, Linux and Windows
 
 A port of **Pac the Man X 1.5.1a**, the freeware Mac maze game by McSebi Software, to the
 Nintendo Wii (Homebrew Channel), together with its level editor, and from there to the Wii U,
-the Switch, the 3DS and back to today's Macs (Apple silicon and Intel, macOS 11 or newer) with
+the Switch, the 3DS, the DS and back to today's Macs (Apple silicon and Intel, macOS 11 or newer) with
 a native level editor.
 
 The game logic is rebuilt from the original program, so it plays the same as the original:
@@ -193,10 +193,33 @@ the Wii and the Mac included.
 On the 3DS the maze is drawn at half size on both screens: the bottom screen is the touch
 area, with the same picture. Names after a high score are typed on a keyboard on the screen.
 
+## Nintendo DS
+
+`ports/nds` draws the game in software at 0.4 size, which is exactly the 256x192 screen; both
+screens show it and the bottom one is the touch screen. It needs devkitARM, libnds, Python 3
+with Pillow and ffmpeg:
+
+```bash
+python3 -I tools/convert_assets.py --nds "/path/to/Pac the Man X.app/Contents/Resources"
+make -C ports/nds        # pacx-nds.nds
+```
+
+The pictures, sounds and music are inside `pacx-nds.nds`. Settings, high scores and level
+files are kept on the card in `data/pacx`; in an emulator without a card nothing is saved.
+The controls are those of the 3DS table above without the sticks and ZL/ZR (hold B to bypass
+the editor's checks). The game runs at its normal speed and redraws about 20 times a second.
+There is no update check on the DS.
+
 ## Linux and Windows
 
 `ports/sdl` builds the game for Linux and Windows on SDL 2, with the keyboard, mouse and game
 controllers. See [ports/sdl/README.md](ports/sdl/README.md).
+
+## Automatic builds
+
+GitHub Actions (`.github/workflows/build.yml`) builds every port on each push. The game's
+data is not in the repository, so `tools/stub_data.py` makes empty placeholders where a
+build needs a file; those builds check the code only and are not playable.
 
 ## Testing in Dolphin
 

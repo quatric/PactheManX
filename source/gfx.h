@@ -55,5 +55,12 @@ float gfx_screen_to_view_x(float sx);
 
 /* RGB copy of the last finished frame (640x480, for the test build) */
 int gfx_grab(u8 *rgb, int w, int h);
+#ifdef __NDS__
+int gfx_frame_steps(void); /* refreshes since the last frame: game steps to make */
+/* The layers under everything (background and maze) are drawn once and kept. `hash` says what
+   is in them; when begin returns 1 they changed: draw them, then call end. */
+int gfx_static_begin(u32 hash);
+void gfx_static_end(void);
+#endif
 
 #endif

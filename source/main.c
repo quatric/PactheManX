@@ -153,11 +153,21 @@ static void draw_splash_hint(void)
 
 #ifdef PACX_TEST
 /* the scripted run for Dolphin: screenshots of each screen into sd:/shots */
+#ifdef __NDS__
+#define SHOT_W 256
+#define SHOT_H 192
+#else
+#define SHOT_W 640
+#define SHOT_H 480
+#endif
 static void shot(int n)
 {
-    static u8 rgb[640 * 480 * 3];
+    static u8 rgb[SHOT_W * SHOT_H * 3];
     TRACE("pacx: shot %d\n", n);
-    gfx_grab(rgb, 640, 480);
+#ifdef __NDS__
+    return; /* the emulator window is captured instead */
+#endif
+    gfx_grab(rgb, SHOT_W, SHOT_H);
     char root[32], p[300];
     snprintf(root, sizeof root, "%s", appDir);
     char *c = strstr(root, ":/");
@@ -168,7 +178,7 @@ static void shot(int n)
     FILE *f = fopen(p, "wb");
     if (!f) return;
     u8 h[54] = {'B', 'M'};
-    int size = 54 + 640 * 480 * 3;
+    int size = 54 + SHOT_W * SHOT_H * 3;
 #define LE32(o, v)                                                                                                     \
     do {                                                                                                               \
         h[o] = (v) & 255;                                                                                              \
@@ -179,17 +189,17 @@ static void shot(int n)
     LE32(2, size);
     LE32(10, 54);
     LE32(14, 40);
-    LE32(18, 640);
-    LE32(22, 480);
+    LE32(18, SHOT_W);
+    LE32(22, SHOT_H);
     h[26] = 1;
     h[28] = 24;
     fwrite(h, 1, 54, f);
-    static u8 row[640 * 3];
-    for (int y = 479; y >= 0; y--) {
-        for (int x = 0; x < 640; x++) {
-            row[x * 3] = rgb[(y * 640 + x) * 3 + 2];
-            row[x * 3 + 1] = rgb[(y * 640 + x) * 3 + 1];
-            row[x * 3 + 2] = rgb[(y * 640 + x) * 3];
+    static u8 row[SHOT_W * 3];
+    for (int y = SHOT_H - 1; y >= 0; y--) {
+        for (int x = 0; x < SHOT_W; x++) {
+            row[x * 3] = rgb[(y * SHOT_W + x) * 3 + 2];
+            row[x * 3 + 1] = rgb[(y * SHOT_W + x) * 3 + 1];
+            row[x * 3 + 2] = rgb[(y * SHOT_W + x) * 3];
         }
         fwrite(row, 1, sizeof row, f);
     }
@@ -357,6 +367,9 @@ int main(int argc, char **argv)
 
         /* the animation timer: 60 steps a second */
         int steps = 1;
+#ifdef __NDS__
+        steps = gfx_frame_steps(); /* drawing can take two or more refreshes: the game keeps its pace */
+#endif
         if (pal) {
             palPhase = (palPhase + 1) % 5;
             steps = palPhase == 0 ? 2 : 1;

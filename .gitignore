@@ -28,3 +28,6 @@ __pycache__/
 *.wuhb
 *.nro
 *.3dsx
+/pacx-nds*.nds
+/build-nds*/
+/ports/data-wiiu/

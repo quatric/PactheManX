@@ -552,6 +552,19 @@ static void inc_alpha(Sprite *s, float v)
 
 static void sprite_step(Sprite *s, int timer)
 {
+#ifdef __NDS__
+    /* A still picture (most of the maze) has nothing to step; asking with integers spares the
+       DS, which has no FPU, a dozen soft-float comparisons for each of a thousand of them. */
+    if (s->kind == K_SPRITE && !s->delay && s->flashFrequency <= 0 && !s->fading) {
+        u32 v[5];
+        memcpy(&v[0], &s->frameSpeed, 4);
+        memcpy(&v[1], &s->rotationSpeed, 4);
+        memcpy(&v[2], &s->hSpeed, 4);
+        memcpy(&v[3], &s->vSpeed, 4);
+        v[4] = (u32)(s->duration > 0);
+        if (!((v[0] | v[1] | v[2] | v[3]) << 1) && !v[4]) return;
+    }
+#endif
     if (s->delay > 0) {
         if (--s->delay == 0) s->visible = 1;
         return;
@@ -652,9 +665,12 @@ static void collide_layers(int a, int b)
         if (s->mustBeDeleted) continue;
         float rs[4];
         spr_bounds(s, rs);
+        const float right = rs[0] + rs[2], bottom = rs[1] + rs[3];
         for (int j = (a == b) ? i + 1 : 0; j < nb && j < lb->sprites.n; j++) {
             Sprite *t = lb->sprites.v[j];
             if (t->mustBeDeleted) continue;
+            /* out of reach to the right or below: no need for its box (an inset only shrinks it) */
+            if ((t->x >= right && t->insetL >= 0) || (t->y >= bottom && t->insetT >= 0)) continue;
             float rt[4];
             spr_bounds(t, rt);
             if (rs[2] <= 0 || rs[3] <= 0 || rt[2] <= 0 || rt[3] <= 0) continue;
@@ -718,9 +734,72 @@ static void draw_sprite(const Sprite *s)
     }
 }
 
+#ifdef __NDS__
+/* The DS keeps the layers up to the maze tiles (background, maze) as a picture: what they show, hashed */
+#define STATIC_LAYERS 3
+static u32 static_hash(void)
+{
+    u32 h = 2166136261u;
+#define MIX(v)                                                                                                         \
+    do {                                                                                                               \
+        u32 w_;                                                                                                        \
+        memcpy(&w_, &(v), 4);                                                                                          \
+        h = (h ^ w_) * 16777619u;                                                                                      \
+    } while (0)
+    for (int li = 0; li < STATIC_LAYERS; li++) {
+        check_added(li);
+        const Layer *l = &layers[li];
+        if (!l->visible) continue;
+        for (int i = 0; i < l->sprites.n; i++) {
+            const Sprite *s = l->sprites.v[i];
+            if (!s->visible) continue;
+            MIX(s->x);
+            MIX(s->y);
+            MIX(s->angle);
+            MIX(s->scaleX);
+            MIX(s->scaleY);
+            MIX(s->color[0]);
+            MIX(s->color[1]);
+            MIX(s->color[2]);
+            MIX(s->color[3]);
+            MIX(s->frame);
+            MIX(s->width);
+            MIX(s->height);
+            h = (h ^ s->flipped) * 16777619u;
+        }
+    }
+#undef MIX
+    return h;
+}
+#endif
+
 void eng_draw(void)
 {
-    for (int li = 0; li < NUM_LAYERS; li++) {
+    int first = 0;
+#ifdef __NDS__
+    /* reading the thousand maze sprites is itself slow: do it when their number changes, and
+       else every eighth frame (for the maze flashing at the end of a level) */
+    static u32 hash, frames;
+    int count = 0;
+    for (int li = 0; li < STATIC_LAYERS; li++) {
+        check_added(li);
+        count += layers[li].visible ? layers[li].sprites.n : 0;
+    }
+    static int counted = -1;
+    if (count != counted || !(frames++ & 7)) hash = static_hash();
+    counted = count;
+    if (gfx_static_begin(hash)) {
+        for (int li = 0; li < STATIC_LAYERS; li++) {
+            const Layer *l = &layers[li];
+            if (!l->visible) continue;
+            for (int i = 0; i < l->sprites.n; i++)
+                draw_sprite(l->sprites.v[i]);
+        }
+        gfx_static_end();
+    }
+    first = STATIC_LAYERS;
+#endif
+    for (int li = first; li < NUM_LAYERS; li++) {
         check_added(li);
         Layer *l = &layers[li];
         if (!l->visible) continue;

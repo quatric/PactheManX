@@ -18,6 +18,9 @@ and with --mac, for the Mac build (mac/Makefile)
   mac/data/levels/         the extra level set
   mac/data/*.icns, *.png   the icons of the game and of the editor
 
+and with --nds, for the DS (ports/nds/Makefile)
+  ports/data/nds/          the pack with pictures at 0.4 size (the 256x192 screen), IMA ADPCM music
+
 Nothing from the game is stored in this repository; run this once before `make`.
 """
 
@@ -35,7 +38,8 @@ from PIL import Image  # noqa: E402
 
 ROOT = os.path.dirname(HERE)
 
-FMT_RGBA8, FMT_RGB565 = 0, 1
+FMT_RGBA8, FMT_RGB565, FMT_BGR555 = 0, 1, 2
+NDS_SCALE = 0.4     # the 640x480 view on a 256x192 screen
 T_TEX, T_SND, T_DATA = 1, 2, 3
 
 
@@ -99,20 +103,38 @@ def tile_rgb565(img):
     return bytes(out), pw, ph
 
 
+def bgr555(img):
+    """the DS's 16-bit pixels: bit 15 opaque, then blue, green, red"""
+    src = img.tobytes()
+    out = []
+    for i in range(0, len(src), 4):
+        r, g, b, a = src[i:i + 4]
+        out.append(0x8000 | (b >> 3) << 10 | (g >> 3) << 5 | (r >> 3) if a >= 110 else 0)
+    return struct.pack("<%dH" % len(out), *out)
+
+
 # ------------------------------------------------------------------------------ pack
 
 
 class Pack:
     """mac: little-endian, pictures as plain RGBA rows, sounds as little-endian samples"""
 
-    def __init__(self, mac=False):
+    def __init__(self, mac=False, nds=False):
         self.entries = []
+        self.nds = nds
+        mac = mac or nds
         self.mac = mac
         self.end = "<" if mac else ">"
 
     def tex(self, name, img, fmt=FMT_RGBA8):
         w, h = img.size
-        if self.mac:
+        if self.nds:
+            fmt = FMT_BGR555
+            # letters (and the help page) are kept twice as fine: the DS averages them as it draws, to stay legible
+            k = NDS_SCALE * 2 if name.startswith("font") or name == "help" else NDS_SCALE
+            pw, ph = max(1, int(w * k + 0.5)), max(1, int(h * k + 0.5))
+            data = bgr555(img.convert("RGBA").resize((pw, ph), Image.BOX))
+        elif self.mac:
             fmt, data, pw, ph = FMT_RGBA8, img.convert("RGBA").tobytes(), w, h
         else:
             data, pw, ph = tile_rgba8(img) if fmt == FMT_RGBA8 else tile_rgb565(img)
@@ -185,8 +207,9 @@ def app_icon(res):
 def main():
     args = sys.argv[1:]
     mac = "--mac" in args
-    console = "--console" in args  # Wii U, Switch and 3DS: the Mac's pack and .ogg music
-    args = [a for a in args if a not in ("--mac", "--console")]
+    console = "--console" in args       # Wii U, Switch and 3DS: the Mac's pack and .ogg music
+    nds = "--nds" in args
+    args = [a for a in args if a not in ("--mac", "--console", "--nds")]
     if len(args) < 1:
         print(__doc__)
         sys.exit(2)
@@ -196,7 +219,7 @@ def main():
         sys.exit(f"no Sprites folder in {res}")
     editor = os.path.join(res, "Pac the Man X Editor.app", "Contents", "Resources")
 
-    pack = Pack(mac or console)
+    pack = Pack(mac or console, nds)
 
     opaque = {"title", "ending", "highscore_title"}
     from_game = [
@@ -292,6 +315,9 @@ def main():
     if mac:
         mac_files(res, editor, xlev, pack)
         return
+    if nds:
+        nds_files(res, xlev, pack)
+        return
     if console:
         console_files(res, xlev, pack)
         return
@@ -320,28 +346,18 @@ def main():
         dst = os.path.join(app, "music", base + ".ogg")
         if os.path.exists(dst) and os.path.getmtime(dst) >= os.path.getmtime(os.path.join(mdir, f)):
             continue
-        subprocess.run(
-            [
-                ffmpeg,
-                "-loglevel",
-                "error",
-                "-y",
-                "-i",
-                os.path.join(mdir, f),
-                "-vn",
-                "-ac",
-                "2",
-                "-ar",
-                "32000",
-                "-c:a",
-                "libvorbis",
-                "-q:a",
-                "3",
-                dst,
-            ],
-            check=True,
-        )
+        subprocess.run([ffmpeg, "-loglevel", "error", "-y", "-i", os.path.join(mdir, f), "-vn",
+                        "-ac", "2", "-ar", "32000", *vorbis_args(ffmpeg), dst], check=True)
         print("music", base)
+
+
+def vorbis_args(ffmpeg):
+    """libvorbis when this ffmpeg has it, else its own (experimental) Vorbis encoder."""
+    encoders = subprocess.run([ffmpeg, "-hide_banner", "-encoders"],
+                              capture_output=True, text=True, check=True).stdout
+    if " libvorbis " in encoders:
+        return ["-c:a", "libvorbis", "-q:a", "3"]
+    return ["-c:a", "vorbis", "-strict", "-2", "-b:a", "128k"]
 
 
 def console_files(res, xlev, pack):
@@ -359,6 +375,15 @@ def console_files(res, xlev, pack):
         logo = icon.convert("RGB").resize((size, size * 48 // 128), Image.LANCZOS)
         sq.paste(logo, (0, (size - logo.height) // 2))
         sq.save(os.path.join(out, name), quality=95)
+    # the Wii U's splash screens, TV and GamePad (outside ports/data: not for the other ROMs)
+    splash = os.path.join(ROOT, "ports", "data-wiiu")
+    os.makedirs(splash, exist_ok=True)
+    title = load_raw(os.path.join(res, "Sprites", "title.raw")).convert("RGB")
+    for name, size in (("tv-splash.png", (1280, 720)), ("drc-splash.png", (854, 480))):
+        sq = Image.new("RGB", size, (0, 0, 0))
+        w = title.width * size[1] // title.height
+        sq.paste(title.resize((w, size[1]), Image.LANCZOS), ((size[0] - w) // 2, 0))
+        sq.save(os.path.join(splash, name))
     ffmpeg = shutil.which("ffmpeg")
     if not ffmpeg:
         print("ffmpeg not found: no music written")
@@ -371,27 +396,40 @@ def console_files(res, xlev, pack):
         dst = os.path.join(out, "music", base + ".ogg")
         if os.path.exists(dst) and os.path.getmtime(dst) >= os.path.getmtime(os.path.join(mdir, f)):
             continue
-        subprocess.run(
-            [
-                ffmpeg,
-                "-loglevel",
-                "error",
-                "-y",
-                "-i",
-                os.path.join(mdir, f),
-                "-vn",
-                "-ac",
-                "2",
-                "-ar",
-                "32000",
-                "-c:a",
-                "libvorbis",
-                "-q:a",
-                "3",
-                dst,
-            ],
-            check=True,
-        )
+        subprocess.run([ffmpeg, "-loglevel", "error", "-y", "-i", os.path.join(mdir, f), "-vn",
+                        "-ac", "2", "-ar", "32000", *vorbis_args(ffmpeg), dst], check=True)
+        print("music", base)
+
+
+def nds_files(res, xlev, pack):
+    out = os.path.join(ROOT, "ports", "data", "nds")
+    for d in ("files", "files/music", "files/levels"):
+        os.makedirs(os.path.join(out, d), exist_ok=True)
+    files = os.path.join(out, "files")
+    pack.write(os.path.join(files, "pack.bin"))
+    print("wrote", os.path.join(files, "pack.bin"), os.path.getsize(os.path.join(files, "pack.bin")), "bytes")
+    if os.path.exists(xlev):
+        shutil.copyfile(xlev, os.path.join(files, "levels", "The X Levels.plist"))
+    # the banner icon: 32x32, 16 colours, the first one transparent (black)
+    icon = app_icon(res).convert("RGB")
+    sq = Image.new("RGB", (32, 32), (0, 0, 0))
+    logo = icon.resize((32, 12), Image.LANCZOS)
+    sq.paste(logo, (0, 10))
+    sq.quantize(16).save(os.path.join(out, "icon.bmp"))
+    ffmpeg = shutil.which("ffmpeg")
+    if not ffmpeg:
+        print("ffmpeg not found: no music written")
+        return
+    mdir = os.path.join(res, "Music")
+    for f in sorted(os.listdir(mdir)):
+        base, ext = os.path.splitext(f)
+        if ext.lower() not in (".mp3", ".mov", ".m4a"):
+            continue
+        dst = os.path.join(files, "music", base + ".wav")
+        if os.path.exists(dst) and os.path.getmtime(dst) >= os.path.getmtime(os.path.join(mdir, f)):
+            continue
+        subprocess.run([ffmpeg, "-loglevel", "error", "-y", "-i", os.path.join(mdir, f), "-vn", "-ac", "1",
+                        "-ar", "16000", "-c:a", "adpcm_ima_wav", "-block_size", "1024", dst], check=True)
         print("music", base)
 
 
