@@ -281,8 +281,17 @@ def main():
         if os.path.exists(dst) and os.path.getmtime(dst) >= os.path.getmtime(os.path.join(mdir, f)):
             continue
         subprocess.run([ffmpeg, "-loglevel", "error", "-y", "-i", os.path.join(mdir, f), "-vn",
-                        "-ac", "2", "-ar", "32000", "-c:a", "libvorbis", "-q:a", "3", dst], check=True)
+                        "-ac", "2", "-ar", "32000", *vorbis_args(ffmpeg), dst], check=True)
         print("music", base)
+
+
+def vorbis_args(ffmpeg):
+    """libvorbis when this ffmpeg has it, else its own (experimental) Vorbis encoder."""
+    encoders = subprocess.run([ffmpeg, "-hide_banner", "-encoders"],
+                              capture_output=True, text=True, check=True).stdout
+    if " libvorbis " in encoders:
+        return ["-c:a", "libvorbis", "-q:a", "3"]
+    return ["-c:a", "vorbis", "-strict", "-2", "-b:a", "128k"]
 
 
 def console_files(res, xlev, pack):
@@ -313,7 +322,7 @@ def console_files(res, xlev, pack):
         if os.path.exists(dst) and os.path.getmtime(dst) >= os.path.getmtime(os.path.join(mdir, f)):
             continue
         subprocess.run([ffmpeg, "-loglevel", "error", "-y", "-i", os.path.join(mdir, f), "-vn",
-                        "-ac", "2", "-ar", "32000", "-c:a", "libvorbis", "-q:a", "3", dst], check=True)
+                        "-ac", "2", "-ar", "32000", *vorbis_args(ffmpeg), dst], check=True)
         print("music", base)
 
 

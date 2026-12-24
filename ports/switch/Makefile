@@ -40,6 +40,7 @@ LIBS		:=	-lswitchinput -lswitchupdate -lSDL2main -lSDL2 -lEGL -lglapi -ldrm_nouv
 
 OBJS		:=	$(SRC_GAME:%=$(BUILD)/%.o) $(BUILD)/port_sdl.o $(BUILD)/audio_soft.o $(BUILD)/util.o
 
+.DEFAULT_GOAL := all
 .PHONY: all clean libswitchupdate libswitchinput
 libswitchinput:
 	@$(MAKE) --no-print-directory -C $(ROOT)/libswitchinput

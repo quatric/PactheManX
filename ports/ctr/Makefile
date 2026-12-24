@@ -31,6 +31,7 @@ LIBS		:=	-l3dsupdate -lcitro2d -lcitro3d -lctru -lm
 
 OBJS		:=	$(SRC_GAME:%=$(BUILD)/%.o) $(BUILD)/port_ctr.o $(BUILD)/audio_soft.o $(BUILD)/util.o
 
+.DEFAULT_GOAL := all
 .PHONY: all clean lib3dsupdate
 lib3dsupdate:
 	@$(MAKE) --no-print-directory -C $(ROOT)/lib3dsupdate
