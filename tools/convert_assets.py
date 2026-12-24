@@ -39,7 +39,7 @@ from PIL import Image  # noqa: E402
 ROOT = os.path.dirname(HERE)
 
 FMT_RGBA8, FMT_RGB565, FMT_BGR555 = 0, 1, 2
-NDS_SCALE = 0.4     # the 640x480 view on a 256x192 screen
+NDS_SCALE = 0.4  # the 640x480 view on a 256x192 screen
 T_TEX, T_SND, T_DATA = 1, 2, 3
 
 
@@ -108,7 +108,7 @@ def bgr555(img):
     src = img.tobytes()
     out = []
     for i in range(0, len(src), 4):
-        r, g, b, a = src[i:i + 4]
+        r, g, b, a = src[i : i + 4]
         out.append(0x8000 | (b >> 3) << 10 | (g >> 3) << 5 | (r >> 3) if a >= 110 else 0)
     return struct.pack("<%dH" % len(out), *out)
 
@@ -207,7 +207,7 @@ def app_icon(res):
 def main():
     args = sys.argv[1:]
     mac = "--mac" in args
-    console = "--console" in args       # Wii U, Switch and 3DS: the Mac's pack and .ogg music
+    console = "--console" in args  # Wii U, Switch and 3DS: the Mac's pack and .ogg music
     nds = "--nds" in args
     args = [a for a in args if a not in ("--mac", "--console", "--nds")]
     if len(args) < 1:
@@ -346,15 +346,30 @@ def main():
         dst = os.path.join(app, "music", base + ".ogg")
         if os.path.exists(dst) and os.path.getmtime(dst) >= os.path.getmtime(os.path.join(mdir, f)):
             continue
-        subprocess.run([ffmpeg, "-loglevel", "error", "-y", "-i", os.path.join(mdir, f), "-vn",
-                        "-ac", "2", "-ar", "32000", *vorbis_args(ffmpeg), dst], check=True)
+        subprocess.run(
+            [
+                ffmpeg,
+                "-loglevel",
+                "error",
+                "-y",
+                "-i",
+                os.path.join(mdir, f),
+                "-vn",
+                "-ac",
+                "2",
+                "-ar",
+                "32000",
+                *vorbis_args(ffmpeg),
+                dst,
+            ],
+            check=True,
+        )
         print("music", base)
 
 
 def vorbis_args(ffmpeg):
     """libvorbis when this ffmpeg has it, else its own (experimental) Vorbis encoder."""
-    encoders = subprocess.run([ffmpeg, "-hide_banner", "-encoders"],
-                              capture_output=True, text=True, check=True).stdout
+    encoders = subprocess.run([ffmpeg, "-hide_banner", "-encoders"], capture_output=True, text=True, check=True).stdout
     if " libvorbis " in encoders:
         return ["-c:a", "libvorbis", "-q:a", "3"]
     return ["-c:a", "vorbis", "-strict", "-2", "-b:a", "128k"]
@@ -396,8 +411,24 @@ def console_files(res, xlev, pack):
         dst = os.path.join(out, "music", base + ".ogg")
         if os.path.exists(dst) and os.path.getmtime(dst) >= os.path.getmtime(os.path.join(mdir, f)):
             continue
-        subprocess.run([ffmpeg, "-loglevel", "error", "-y", "-i", os.path.join(mdir, f), "-vn",
-                        "-ac", "2", "-ar", "32000", *vorbis_args(ffmpeg), dst], check=True)
+        subprocess.run(
+            [
+                ffmpeg,
+                "-loglevel",
+                "error",
+                "-y",
+                "-i",
+                os.path.join(mdir, f),
+                "-vn",
+                "-ac",
+                "2",
+                "-ar",
+                "32000",
+                *vorbis_args(ffmpeg),
+                dst,
+            ],
+            check=True,
+        )
         print("music", base)
 
 
@@ -428,8 +459,27 @@ def nds_files(res, xlev, pack):
         dst = os.path.join(files, "music", base + ".wav")
         if os.path.exists(dst) and os.path.getmtime(dst) >= os.path.getmtime(os.path.join(mdir, f)):
             continue
-        subprocess.run([ffmpeg, "-loglevel", "error", "-y", "-i", os.path.join(mdir, f), "-vn", "-ac", "1",
-                        "-ar", "16000", "-c:a", "adpcm_ima_wav", "-block_size", "1024", dst], check=True)
+        subprocess.run(
+            [
+                ffmpeg,
+                "-loglevel",
+                "error",
+                "-y",
+                "-i",
+                os.path.join(mdir, f),
+                "-vn",
+                "-ac",
+                "1",
+                "-ar",
+                "16000",
+                "-c:a",
+                "adpcm_ima_wav",
+                "-block_size",
+                "1024",
+                dst,
+            ],
+            check=True,
+        )
         print("music", base)
 
 

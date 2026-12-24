@@ -4,6 +4,7 @@ Placeholder data, so CI can compile every port without a copy of the game: an em
 and blank icons. A program built with it stops at once ("pack.bin is missing"); use
 tools/convert_assets.py for a playable one. Files that already exist are left alone.
 """
+
 import os
 import struct
 
@@ -23,6 +24,7 @@ def raw(data):
     def save(path):
         with open(path, "wb") as f:
             f.write(data)
+
     return save
 
 
@@ -34,11 +36,15 @@ def picture(w, h, colours=None):
 big_endian = struct.pack(">4sIII", b"PXPK", 0, 0, 0)
 little_endian = struct.pack("<4sIII", b"PXPK", 0, 0, 0)
 
-put("data/pack.bin", raw(big_endian))                       # Wii, linked into the program
+put("data/pack.bin", raw(big_endian))  # Wii, linked into the program
 for folder in ("ports/data", "ports/data/nds/files", "mac/data"):
     put(folder + "/pack.bin", raw(little_endian))
-for name, size in (("icon.png", (128, 48)), ("icon.jpg", (256, 256)), ("icon-wiiu.png", (128, 128)),
-                   ("icon-3ds.png", (48, 48))):
+for name, size in (
+    ("icon.png", (128, 48)),
+    ("icon.jpg", (256, 256)),
+    ("icon-wiiu.png", (128, 128)),
+    ("icon-3ds.png", (48, 48)),
+):
     put("ports/data/" + name, picture(*size))
 for name, size in (("tv-splash.png", (1280, 720)), ("drc-splash.png", (854, 480))):
     put("ports/data-wiiu/" + name, picture(*size))
