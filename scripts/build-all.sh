@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds Pac the Man X for every system: the Wii, Wii U, Switch, 3DS and Mac.
+# Builds Pac the Man X for every system: the Wii, Wii U, Switch, 3DS, DS and Mac.
 #
 #   scripts/build-all.sh "<.../Pac the Man X.app/Contents/Resources>"
 #
@@ -15,6 +15,7 @@ export DEVKITPPC="${DEVKITPPC:-$DEVKITPRO/devkitPPC}"
 if [ -n "$1" ]; then
     python3 -I tools/convert_assets.py "$1"
     python3 -I tools/convert_assets.py --console "$1"
+    python3 -I tools/convert_assets.py --nds "$1"
     python3 -I tools/convert_assets.py --mac "$1"
 fi
 
@@ -22,4 +23,5 @@ make dist                  # Wii:     apps/pacx/boot.dol
 make -C ports/wiiu         # Wii U:   pacx-wiiu.wuhb (and .rpx)
 make -C ports/switch       # Switch:  pacx-switch.nro
 make -C ports/ctr          # 3DS:     pacx-3ds.3dsx
+make -C ports/nds          # DS:      pacx-nds.nds
 make -C mac                # Mac:     build-mac/Pac the Man X.app

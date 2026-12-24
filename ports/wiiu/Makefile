@@ -4,7 +4,8 @@
 #   python3 -I tools/convert_assets.py --console "<.../Pac the Man X.app/Contents/Resources>"
 #   make -C ports/wiiu
 #
-# builds pacx-wiiu.wuhb (and the .rpx). Copy ports/data's pack.bin and music folder to
+# builds pacx-wiiu.wuhb (and the .rpx) with wut's standard rules, with the game's title as the
+# splash of the TV and the GamePad, as GodModeU is built. Copy ports/data's pack.bin and music folder to
 # sd:/wiiu/apps/pacx/ on the SD card; the settings, scores and levels are kept there too.
 #---------------------------------------------------------------------------------
 .SUFFIXES:
@@ -16,25 +17,32 @@ ROOT		:=	$(CURDIR)/../..
 BUILD		:=	$(ROOT)/build-wiiu
 TARGET		:=	pacx-wiiu
 WUT			:=	$(DEVKITPRO)/wut
-PORTLIBS	:=	$(DEVKITPRO)/portlibs/wiiu
-PPCBIN		:=	$(DEVKITPRO)/devkitPPC/bin
-export PATH := $(PPCBIN):$(DEVKITPRO)/tools/bin:$(PATH)
+WIIUPORT	:=	$(DEVKITPRO)/portlibs/wiiu
+export DEVKITPPC ?= $(DEVKITPRO)/devkitPPC
 
-CC			:=	$(PPCBIN)/powerpc-eabi-gcc
+# wut_rules reads these when it is included, so they come first
+APP_NAME		:=	Pac the Man X
+APP_SHORTNAME	:=	Pac the Man X
+APP_AUTHOR		:=	quatric
+APP_ICON		:=	$(ROOT)/ports/data/icon-wiiu.png
+APP_TV_SPLASH	:=	$(ROOT)/ports/data-wiiu/tv-splash.png
+APP_DRC_SPLASH	:=	$(ROOT)/ports/data-wiiu/drc-splash.png
+
+include $(WUT)/share/wut_rules
 
 SRC_GAME	:=	actors engine game levels plist pack settings editor edit_rules ui update main
 
 # -ffp-contract=off keeps a*b+c as two roundings, like the original x86 build
-MACHDEP		:=	-DESPRESSO -mcpu=750 -meabi -mhard-float
 CFLAGS		:=	-g -O2 -Wall -ffp-contract=off -ffunction-sections $(MACHDEP) -D__WIIU__ -D__WUT__ \
 				-DPACX_PORT -DPACX_SDL -I$(ROOT)/source -I$(ROOT)/ports/common \
-				-I$(ROOT)/libwiiuinput/include -I$(ROOT)/libwiiuupdate/include -I$(PORTLIBS)/include -I$(PORTLIBS)/include/SDL2 -I$(WUT)/include -I$(DEVKITPRO)/portlibs/ppc/include
-LDFLAGS		:=	-g $(MACHDEP) -specs=$(WUT)/share/wut.specs -Wl,-Map,$(BUILD)/$(TARGET).map \
-				-L$(ROOT)/libwiiuinput/lib -L$(ROOT)/libwiiuupdate/lib -L$(PORTLIBS)/lib -L$(WUT)/lib -L$(DEVKITPRO)/portlibs/ppc/lib
+				-I$(ROOT)/libwiiuinput/include -I$(ROOT)/libwiiuupdate/include -I$(WIIUPORT)/include -I$(WIIUPORT)/include/SDL2 -I$(WUT)/include -I$(DEVKITPRO)/portlibs/ppc/include
+LDFLAGS		:=	-g $(RPXSPECS) $(MACHDEP) -Wl,-Map,$(BUILD)/$(TARGET).map \
+				-L$(ROOT)/libwiiuinput/lib -L$(ROOT)/libwiiuupdate/lib -L$(WIIUPORT)/lib -L$(WUT)/lib -L$(DEVKITPRO)/portlibs/ppc/lib
 LIBS		:=	-linput-wiiu -lwiiuupdate -lSDL2main -lSDL2 -lwut -lm
 
 OBJS		:=	$(SRC_GAME:%=$(BUILD)/%.o) $(BUILD)/port_sdl.o $(BUILD)/audio_soft.o $(BUILD)/util.o
 
+.DEFAULT_GOAL := all
 .PHONY: all clean libwiiuinput libwiiuupdate
 all: $(BUILD)/$(TARGET).wuhb
 	@cp $< $(ROOT)/$(TARGET).wuhb
@@ -67,14 +75,7 @@ $(BUILD)/$(TARGET).elf: $(OBJS) | libwiiuinput libwiiuupdate
 	@echo linking ... $(notdir $@)
 	@$(CC) $(LDFLAGS) $^ $(LIBS) -o $@
 
-$(BUILD)/$(TARGET).rpx: $(BUILD)/$(TARGET).elf
-	@elf2rpl $< $@
-	@echo built ... $(notdir $@)
-
-$(BUILD)/$(TARGET).wuhb: $(BUILD)/$(TARGET).rpx
-	@wuhbtool $< $@ --name="Pac the Man X" --short-name="Pac the Man X" --author="quatric" --icon=$(ROOT)/ports/data/icon-wiiu.png
-	@echo built ... $(notdir $@)
-
+# .rpx and .wuhb are made by the rules of wut_rules
 clean:
 	@rm -rf $(BUILD) $(ROOT)/$(TARGET).wuhb $(ROOT)/$(TARGET).rpx
 
