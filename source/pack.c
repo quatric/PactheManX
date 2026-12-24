@@ -6,6 +6,31 @@
 
 static const u8 *pack_bin;
 
+#if __BYTE_ORDER__ == __ORDER_BIG_ENDIAN__
+/* The ports share one little-endian pack, and the Wii U is big-endian: turn the numbers of the
+   header, of the table and of the sounds round once. A count that reads as huge marks such a pack. */
+static void pack_swap(u8 *m, size_t n)
+{
+    u32 *count = (u32 *)(m + 4);
+    if (n < 16 || *count <= 0xffff) return;
+    *count = __builtin_bswap32(*count);
+    PackEntry *e = (PackEntry *)(m + 16);
+    for (u32 i = 0; i < *count && 16 + (i + 1) * sizeof *e <= n; i++, e++) {
+        e->w = __builtin_bswap16(e->w);
+        e->h = __builtin_bswap16(e->h);
+        e->pw = __builtin_bswap16(e->pw);
+        e->ph = __builtin_bswap16(e->ph);
+        e->rate = __builtin_bswap16(e->rate);
+        e->offset = __builtin_bswap32(e->offset);
+        e->size = __builtin_bswap32(e->size);
+        if (e->type != PK_SND || e->offset > n || e->size > n - e->offset) continue;
+        u16 *pcm = (u16 *)(m + e->offset);
+        for (u32 k = 0; k < e->size / 2; k++)
+            pcm[k] = __builtin_bswap16(pcm[k]);
+    }
+}
+#endif
+
 int pack_open(const char *path)
 {
     FILE *f = fopen(path, "rb");
@@ -20,6 +45,9 @@ int pack_open(const char *path)
         return 0;
     }
     fclose(f);
+#if __BYTE_ORDER__ == __ORDER_BIG_ENDIAN__
+    pack_swap(m, n);
+#endif
     pack_bin = m;
     return 1;
 }
